@@ -54,7 +54,7 @@ fix(collector): 하루 순환 정류소 수를 11곳으로 줄임
 
 ## 코드
 
-포맷은 Prettier에, 린트는 ESLint에 맡깁니다. ESLint 설정은 `eslint.config.mjs`에 있고, `eslint-config-next/core-web-vitals`와 `eslint-config-next/typescript` 규칙을 씁니다. Prettier 설정은 별도 PR에서 추가합니다.
+포맷은 Prettier에, 린트는 ESLint에 맡깁니다. ESLint 설정은 `eslint.config.mjs`에 있고, `eslint-config-next/core-web-vitals`와 `eslint-config-next/typescript` 규칙을 씁니다.
 
 커밋 전에 `pnpm format`, `pnpm lint`, `npx tsc --noEmit`, `pnpm test`를 돌립니다. `workers/`를 바꿨으면 `pnpm --dir workers/collector test`도 돌립니다.
 
