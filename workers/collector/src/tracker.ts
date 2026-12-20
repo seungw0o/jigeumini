@@ -49,7 +49,12 @@ export function trackArrivals(
     const key = `${arrival.routeCd}|${arrival.plateNo}`;
     if (tracks[key]) continue;
     const prior = previous[key];
-    const base = { routeNo: arrival.routeNo, routeCd: arrival.routeCd, plateNo: arrival.plateNo, lastSeenAt: now };
+    const base = {
+      routeNo: arrival.routeNo,
+      routeCd: arrival.routeCd,
+      plateNo: arrival.plateNo,
+      lastSeenAt: now,
+    };
     const { phase, etaSeconds } = arrival.state;
 
     if (phase === "arrived" || phase === "departed") {
@@ -58,20 +63,57 @@ export function trackArrivals(
         continue;
       }
       const { routeNo, routeCd, plateNo } = base;
-      detected.push({ routeNo, routeCd, plateNo, arrivedAt: now, inferred: false, predictions: prior?.predictions ?? [] });
-      tracks[key] = { ...base, lastEtaSeconds: null, predictions: [], arrivedAt: now };
+      detected.push({
+        routeNo,
+        routeCd,
+        plateNo,
+        arrivedAt: now,
+        inferred: false,
+        predictions: prior?.predictions ?? [],
+      });
+      tracks[key] = {
+        ...base,
+        lastEtaSeconds: null,
+        predictions: [],
+        arrivedAt: now,
+      };
       continue;
     }
 
-    const keep = prior && prior.arrivedAt === null ? prior.predictions.filter((p) => now - p.observedAt <= PREDICTION_KEEP_MS) : [];
-    tracks[key] = { ...base, lastEtaSeconds: etaSeconds, predictions: [...keep, { observedAt: now, etaSeconds }], arrivedAt: null };
+    const keep =
+      prior && prior.arrivedAt === null
+        ? prior.predictions.filter(
+            (p) => now - p.observedAt <= PREDICTION_KEEP_MS,
+          )
+        : [];
+    tracks[key] = {
+      ...base,
+      lastEtaSeconds: etaSeconds,
+      predictions: [...keep, { observedAt: now, etaSeconds }],
+      arrivedAt: null,
+    };
   }
 
   for (const [key, prior] of Object.entries(previous)) {
-    if (tracks[key] || prior.arrivedAt !== null || prior.lastEtaSeconds === null) continue;
-    if (prior.lastEtaSeconds <= VANISH_ARRIVAL_MAX_ETA_SEC && now - prior.lastSeenAt <= VANISH_MAX_GAP_MS) {
+    if (
+      tracks[key] ||
+      prior.arrivedAt !== null ||
+      prior.lastEtaSeconds === null
+    )
+      continue;
+    if (
+      prior.lastEtaSeconds <= VANISH_ARRIVAL_MAX_ETA_SEC &&
+      now - prior.lastSeenAt <= VANISH_MAX_GAP_MS
+    ) {
       const { routeNo, routeCd, plateNo, predictions } = prior;
-      detected.push({ routeNo, routeCd, plateNo, arrivedAt: now, inferred: true, predictions });
+      detected.push({
+        routeNo,
+        routeCd,
+        plateNo,
+        arrivedAt: now,
+        inferred: true,
+        predictions,
+      });
     }
   }
 

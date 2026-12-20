@@ -27,13 +27,18 @@ async function insertAlert(id: string, uid: string, status: string) {
 
 async function insertSubscription(endpoint: string, uid: string) {
   await db
-    .prepare("INSERT INTO push_subscriptions (endpoint, uid, p256dh, auth, created_at, updated_at) VALUES (?, ?, 'p', 'a', ?, ?)")
+    .prepare(
+      "INSERT INTO push_subscriptions (endpoint, uid, p256dh, auth, created_at, updated_at) VALUES (?, ?, 'p', 'a', ?, ?)",
+    )
     .bind(endpoint, uid, AT, AT)
     .run();
 }
 
 const count = async (sql: string, ...values: unknown[]) =>
-  (await db.prepare(sql).bind(...values).first<{ n: number }>())!.n;
+  (await db
+    .prepare(sql)
+    .bind(...values)
+    .first<{ n: number }>())!.n;
 
 const ack = (id: string, body: unknown, method = "POST", secret = SECRET) =>
   handleAlertAck(
@@ -49,7 +54,10 @@ const ack = (id: string, body: unknown, method = "POST", secret = SECRET) =>
 
 beforeEach(async () => {
   db = createTestD1();
-  scheduler = { schedule: vi.fn(async () => {}), cancel: vi.fn(async () => {}) };
+  scheduler = {
+    schedule: vi.fn(async () => {}),
+    cancel: vi.fn(async () => {}),
+  };
   await insertSubscription(EP_A, A);
   await insertSubscription(EP_A2, A);
   await insertSubscription("https://push.test/b", B);
@@ -62,24 +70,51 @@ describe("POST /alerts/:id/ack", () => {
     const forOther = await ackToken(SECRET, ID2, A);
     const wrongKey = await ackToken("other-secret", ID1, A);
     for (const token of ["x".repeat(43), forB, forOther, wrongKey]) {
-      expect((await ack(ID1, { uid: A, token, endpoint: EP_A })).status).toBe(403);
+      expect((await ack(ID1, { uid: A, token, endpoint: EP_A })).status).toBe(
+        403,
+      );
     }
-    expect((await ack(ID1, { uid: B, token: forB, endpoint: EP_A })).status).toBe(200);
-    expect(await count("SELECT COUNT(*) AS n FROM alerts WHERE id = ?", ID1)).toBe(1);
-    expect(await count("SELECT COUNT(*) AS n FROM push_subscriptions WHERE uid = ?", A)).toBe(2);
+    expect(
+      (await ack(ID1, { uid: B, token: forB, endpoint: EP_A })).status,
+    ).toBe(200);
+    expect(
+      await count("SELECT COUNT(*) AS n FROM alerts WHERE id = ?", ID1),
+    ).toBe(1);
+    expect(
+      await count(
+        "SELECT COUNT(*) AS n FROM push_subscriptions WHERE uid = ?",
+        A,
+      ),
+    ).toBe(2);
   });
 
   it("deletes the acked alert row whatever its status", async () => {
     await insertAlert(ID1, A, "sent");
     await insertAlert(ID2, A, "pending");
-    const res = await ack(ID1, { uid: A, token: await ackToken(SECRET, ID1, A), endpoint: null });
+    const res = await ack(ID1, {
+      uid: A,
+      token: await ackToken(SECRET, ID1, A),
+      endpoint: null,
+    });
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ deleted: true, subscriptionRemoved: false });
-    expect(await count("SELECT COUNT(*) AS n FROM alerts WHERE id = ?", ID1)).toBe(0);
+    expect(await res.json()).toEqual({
+      deleted: true,
+      subscriptionRemoved: false,
+    });
+    expect(
+      await count("SELECT COUNT(*) AS n FROM alerts WHERE id = ?", ID1),
+    ).toBe(0);
     expect(scheduler.cancel).not.toHaveBeenCalled();
 
-    const pendingAck = await ack(ID2, { uid: A, token: await ackToken(SECRET, ID2, A), endpoint: null });
-    expect(await pendingAck.json()).toEqual({ deleted: true, subscriptionRemoved: false });
+    const pendingAck = await ack(ID2, {
+      uid: A,
+      token: await ackToken(SECRET, ID2, A),
+      endpoint: null,
+    });
+    expect(await pendingAck.json()).toEqual({
+      deleted: true,
+      subscriptionRemoved: false,
+    });
     expect(scheduler.cancel).toHaveBeenCalledWith(ID2);
   });
 
@@ -87,29 +122,58 @@ describe("POST /alerts/:id/ack", () => {
     await insertAlert(ID1, A, "sent");
     const token = await ackToken(SECRET, ID1, A);
     const res = await ack(ID1, { uid: A, token, endpoint: EP_A });
-    expect(await res.json()).toEqual({ deleted: true, subscriptionRemoved: true });
-    const rows = (await db.prepare("SELECT endpoint FROM push_subscriptions ORDER BY endpoint").all<{ endpoint: string }>()).results;
+    expect(await res.json()).toEqual({
+      deleted: true,
+      subscriptionRemoved: true,
+    });
+    const rows = (
+      await db
+        .prepare("SELECT endpoint FROM push_subscriptions ORDER BY endpoint")
+        .all<{ endpoint: string }>()
+    ).results;
     expect(rows.map((r) => r.endpoint)).toEqual([EP_A2, "https://push.test/b"]);
 
     const again = await ack(ID1, { uid: A, token, endpoint: EP_A });
-    expect(await again.json()).toEqual({ deleted: false, subscriptionRemoved: false });
+    expect(await again.json()).toEqual({
+      deleted: false,
+      subscriptionRemoved: false,
+    });
   });
 
   it("keeps the subscription while the uid has other pending alerts", async () => {
     await insertAlert(ID1, A, "sent");
     await insertAlert(ID2, A, "pending");
-    const res = await ack(ID1, { uid: A, token: await ackToken(SECRET, ID1, A), endpoint: EP_A });
-    expect(await res.json()).toEqual({ deleted: true, subscriptionRemoved: false });
-    expect(await count("SELECT COUNT(*) AS n FROM push_subscriptions WHERE endpoint = ?", EP_A)).toBe(1);
+    const res = await ack(ID1, {
+      uid: A,
+      token: await ackToken(SECRET, ID1, A),
+      endpoint: EP_A,
+    });
+    expect(await res.json()).toEqual({
+      deleted: true,
+      subscriptionRemoved: false,
+    });
+    expect(
+      await count(
+        "SELECT COUNT(*) AS n FROM push_subscriptions WHERE endpoint = ?",
+        EP_A,
+      ),
+    ).toBe(1);
   });
 
   it("rejects malformed bodies, wrong methods, and a missing secret", async () => {
     await insertAlert(ID1, A, "sent");
     const token = await ackToken(SECRET, ID1, A);
-    expect((await ack(ID1, { uid: A, token, endpoint: "http://push.test/a" })).status).toBe(400);
+    expect(
+      (await ack(ID1, { uid: A, token, endpoint: "http://push.test/a" }))
+        .status,
+    ).toBe(400);
     expect((await ack(ID1, { token })).status).toBe(400);
     expect((await ack(ID1, undefined, "GET")).status).toBe(405);
-    expect((await ack(ID1, { uid: A, token, endpoint: null }, "POST", "")).status).toBe(503);
-    expect(await count("SELECT COUNT(*) AS n FROM alerts WHERE id = ?", ID1)).toBe(1);
+    expect(
+      (await ack(ID1, { uid: A, token, endpoint: null }, "POST", "")).status,
+    ).toBe(503);
+    expect(
+      await count("SELECT COUNT(*) AS n FROM alerts WHERE id = ?", ID1),
+    ).toBe(1);
   });
 });

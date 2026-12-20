@@ -1,8 +1,14 @@
 import { describe, expect, test } from "vitest";
-import { isCollecting, kstIso, kstParts, nextCollectionStart } from "../src/kst";
+import {
+  isCollecting,
+  kstIso,
+  kstParts,
+  nextCollectionStart,
+} from "../src/kst";
 
 /** KST 벽시계 시각 -> epoch ms */
-const kst = (day: number, hour: number, minute: number) => Date.UTC(2026, 9, day, hour - 9, minute);
+const kst = (day: number, hour: number, minute: number) =>
+  Date.UTC(2026, 9, day, hour - 9, minute);
 
 describe("KST collection window 05:30-23:30", () => {
   test("boundaries", () => {
@@ -22,6 +28,10 @@ describe("KST collection window 05:30-23:30", () => {
 
   test("ISO +09:00 string and weekday across the UTC date line", () => {
     expect(kstIso(kst(24, 5, 30))).toBe("2026-10-24T05:30:00+09:00");
-    expect(kstParts(kst(24, 5, 30))).toMatchObject({ day: 24, hour: 5, weekday: 6 });
+    expect(kstParts(kst(24, 5, 30))).toMatchObject({
+      day: 24,
+      hour: 5,
+      weekday: 6,
+    });
   });
 });

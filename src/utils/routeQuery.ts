@@ -24,7 +24,9 @@ export function parseCoord(raw: string | null): LatLng | null {
   return Math.abs(lat) <= 90 && Math.abs(lng) <= 180 ? { lat, lng } : null;
 }
 
-export function placeToRouteEnd(place: Pick<Place, "name" | "position">): RouteEnd {
+export function placeToRouteEnd(
+  place: Pick<Place, "name" | "position">,
+): RouteEnd {
   return { name: place.name, position: place.position };
 }
 
@@ -43,8 +45,14 @@ export function parseRoutePair(params: ParamReader): RoutePair | null {
   const to = parseCoord(params.get("to"));
   if (!from || !to) return null;
   return {
-    origin: { name: params.get("fromName")?.trim() || "출발지", position: from },
-    destination: { name: params.get("toName")?.trim() || "도착지", position: to },
+    origin: {
+      name: params.get("fromName")?.trim() || "출발지",
+      position: from,
+    },
+    destination: {
+      name: params.get("toName")?.trim() || "도착지",
+      position: to,
+    },
   };
 }
 

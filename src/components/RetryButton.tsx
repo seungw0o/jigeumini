@@ -8,8 +8,10 @@ import { usePendingAction } from "@/hooks/usePendingAction";
 const DEFAULT_FAIL_MESSAGE = "아직 안 돼요. 잠시 후 다시 시도해 주세요";
 
 const VARIANT = {
-  state: "h-control min-w-40 px-5 bg-action-primary text-action-primary-fg hover:bg-action-primary-pressed",
-  inline: "h-11 px-4 bg-action-secondary text-action-secondary-fg hover:bg-action-secondary-pressed",
+  state:
+    "h-control min-w-40 px-5 bg-action-primary text-action-primary-fg hover:bg-action-primary-pressed",
+  inline:
+    "h-11 px-4 bg-action-secondary text-action-secondary-fg hover:bg-action-secondary-pressed",
 };
 
 export function RetryButton({
@@ -37,7 +39,13 @@ export function RetryButton({
       aria-busy={pending}
       className={`inline-flex shrink-0 items-center justify-center gap-1.5 rounded-md text-sm font-semibold disabled:opacity-80 ${VARIANT[variant]}`}
     >
-      {pending && <RefreshIcon size={15} className="motion-safe:animate-spin" aria-hidden />}
+      {pending && (
+        <RefreshIcon
+          size={15}
+          className="motion-safe:animate-spin"
+          aria-hidden
+        />
+      )}
       {pending ? "다시 시도 중" : "다시 시도"}
     </button>
   );

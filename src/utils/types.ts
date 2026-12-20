@@ -14,7 +14,8 @@ export interface Place {
 }
 
 /** 버스 유형. 대전: 급행 / 간선 / 지선 / 마을 / 외곽, 서울은 간선 / 지선 / 마을에 광역(wide) / 순환(circular)이 더 있다 */
-export type BusType = "express" | "trunk" | "branch" | "village" | "outer" | "wide" | "circular";
+export type BusType =
+  "express" | "trunk" | "branch" | "village" | "outer" | "wide" | "circular";
 
 export interface BusStop {
   id: string;
@@ -82,7 +83,8 @@ export type LegLiveIssue = "unavailable" | "noBus";
  * loading: 도착 정보 받는 중 / unavailable: 첫 버스 도착 정보를 못 받음 / noBus: 첫 버스 다음 차 정보 없음.
  * live/partial이 아니면 leaveAt·leaveInMinutes는 의미가 없고, totalMinutes·arriveAt은 대기 없는 이동 시간 기준이다.
  */
-export type RealtimeState = "live" | "partial" | "loading" | "unavailable" | "noBus";
+export type RealtimeState =
+  "live" | "partial" | "loading" | "unavailable" | "noBus";
 
 export type Leg = WalkLeg | BusLeg;
 
@@ -127,7 +129,14 @@ export interface MapPath {
   labelColor?: string;
 }
 
-export type MarkerTone = "origin" | "destination" | "stop" | "transfer" | "current" | "place" | "favorite";
+export type MarkerTone =
+  | "origin"
+  | "destination"
+  | "stop"
+  | "transfer"
+  | "current"
+  | "place"
+  | "favorite";
 
 export interface MapMarker {
   id: string;

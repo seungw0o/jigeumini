@@ -105,7 +105,8 @@
 
 /* 3. scale -------------------------------------------------------------- */
 @theme {
-  --font-sans: var(--font-pretendard), "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  --font-sans:
+    var(--font-pretendard), "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
 
   /* radius: 카드·시트 lg, 버튼·입력 md, 작은 배지 sm, 칩·점 rounded-full */
   --radius-*: initial;
@@ -133,9 +134,15 @@
 
   /* elevation: card < float(지도 위 컨트롤) < sheet */
   --shadow-*: initial;
-  --shadow-card: 0 0 0 1px rgb(var(--palette-shadow) / 0.05), 0 1px 3px rgb(var(--palette-shadow) / 0.06);
-  --shadow-float: 0 0 1px rgb(var(--palette-shadow) / 0.16), 0 4px 12px rgb(var(--palette-shadow) / 0.12);
-  --shadow-sheet: 0 -1px 0 rgb(var(--palette-shadow) / 0.04), 0 -8px 24px rgb(var(--palette-shadow) / 0.1);
+  --shadow-card:
+    0 0 0 1px rgb(var(--palette-shadow) / 0.05),
+    0 1px 3px rgb(var(--palette-shadow) / 0.06);
+  --shadow-float:
+    0 0 1px rgb(var(--palette-shadow) / 0.16),
+    0 4px 12px rgb(var(--palette-shadow) / 0.12);
+  --shadow-sheet:
+    0 -1px 0 rgb(var(--palette-shadow) / 0.04),
+    0 -8px 24px rgb(var(--palette-shadow) / 0.1);
   --shadow-bar: 0 -1px 0 var(--color-divider);
 
   /* motion: 시트 스냅은 스프링 느낌의 감속 곡선 */

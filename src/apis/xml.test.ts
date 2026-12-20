@@ -18,12 +18,17 @@ describe("readXmlItems", () => {
   });
 
   test("decodes entities and CDATA", () => {
-    const xml = "<itemList><A>a &amp; b &#47; &#x41;</A><B><![CDATA[ <raw> ]]></B></itemList>";
-    expect(readXmlItems(xml, "itemList")).toEqual([{ A: "a & b / A", B: "<raw>" }]);
+    const xml =
+      "<itemList><A>a &amp; b &#47; &#x41;</A><B><![CDATA[ <raw> ]]></B></itemList>";
+    expect(readXmlItems(xml, "itemList")).toEqual([
+      { A: "a & b / A", B: "<raw>" },
+    ]);
   });
 
   test("returns [] when there are no items (e.g. <msgBody/>)", () => {
-    expect(readXmlItems("<ServiceResult><msgBody/></ServiceResult>", "itemList")).toEqual([]);
+    expect(
+      readXmlItems("<ServiceResult><msgBody/></ServiceResult>", "itemList"),
+    ).toEqual([]);
   });
 });
 

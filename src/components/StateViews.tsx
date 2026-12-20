@@ -61,7 +61,11 @@ function SkeletonCard({ badge }: { badge: boolean }) {
 
 export function RouteListSkeleton({ count = 3 }: { count?: number }) {
   return (
-    <ul aria-busy="true" aria-label="경로를 불러오고 있어요" className="flex flex-col gap-3 px-4">
+    <ul
+      aria-busy="true"
+      aria-label="경로를 불러오고 있어요"
+      className="flex flex-col gap-3 px-4"
+    >
       {Array.from({ length: count }, (_, i) => (
         <SkeletonCard key={i} badge={i === 0} />
       ))}
@@ -107,10 +111,19 @@ function MessageState({
   role?: "alert" | "status";
 }) {
   return (
-    <section role={role} className="flex flex-col items-center px-gutter py-10 text-center">
+    <section
+      role={role}
+      className="flex flex-col items-center px-gutter py-10 text-center"
+    >
       {icon}
-      <h2 className="mt-4 text-md font-bold text-balance break-keep text-fg">{title}</h2>
-      {message && <p className="mt-1.5 max-w-xs text-sm text-balance break-keep text-fg-muted">{message}</p>}
+      <h2 className="mt-4 text-md font-bold text-balance break-keep text-fg">
+        {title}
+      </h2>
+      {message && (
+        <p className="mt-1.5 max-w-xs text-sm text-balance break-keep text-fg-muted">
+          {message}
+        </p>
+      )}
       {actions && <div className="mt-6 flex justify-center">{actions}</div>}
     </section>
   );
@@ -143,7 +156,15 @@ export function ErrorState({
       }
       title={title}
       message={message}
-      actions={onRetry && <RetryButton variant="state" onRetry={onRetry} failMessage="다시 시도했지만 아직 불러오지 못했어요" />}
+      actions={
+        onRetry && (
+          <RetryButton
+            variant="state"
+            onRetry={onRetry}
+            failMessage="다시 시도했지만 아직 불러오지 못했어요"
+          />
+        )
+      }
     />
   );
 }
@@ -191,14 +212,20 @@ export function LocationDeniedState({
         onSearchInstead ? (
           <StateButton onClick={onSearchInstead}>출발지 검색</StateButton>
         ) : (
-          onRetry && <RetryButton variant="state" onRetry={onRetry} failMessage={null} />
+          onRetry && (
+            <RetryButton variant="state" onRetry={onRetry} failMessage={null} />
+          )
         )
       }
     />
   );
 }
 
-export function OutsideServiceAreaState({ onMoveTo }: { onMoveTo?: (region: "daejeon" | "seoul") => void }) {
+export function OutsideServiceAreaState({
+  onMoveTo,
+}: {
+  onMoveTo?: (region: "daejeon" | "seoul") => void;
+}) {
   return (
     <MessageState
       icon={
@@ -211,7 +238,9 @@ export function OutsideServiceAreaState({ onMoveTo }: { onMoveTo?: (region: "dae
       actions={
         onMoveTo && (
           <div className="flex flex-wrap justify-center gap-2">
-            <StateButton onClick={() => onMoveTo("daejeon")}>대전 지도로 이동</StateButton>
+            <StateButton onClick={() => onMoveTo("daejeon")}>
+              대전 지도로 이동
+            </StateButton>
             <StateButton variant="secondary" onClick={() => onMoveTo("seoul")}>
               서울 지도로 이동
             </StateButton>

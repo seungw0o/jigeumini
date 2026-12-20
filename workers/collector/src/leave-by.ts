@@ -28,7 +28,9 @@ function firstBoardNodeId(plan: PlannedRoute): string | null {
 // "HH:MM"(KST)을 nowMs에 가장 가까운 날의 그 분 시작 시각으로
 function clockToMs(hhmm: string, nowMs: number): number {
   const nowMin = Math.floor(nowMs / MIN_MS);
-  let offset = toMinutes(hhmm) - ((((nowMin + KST_OFFSET_MIN) % DAY_MIN) + DAY_MIN) % DAY_MIN);
+  let offset =
+    toMinutes(hhmm) -
+    ((((nowMin + KST_OFFSET_MIN) % DAY_MIN) + DAY_MIN) % DAY_MIN);
   if (offset < -DAY_MIN / 2) offset += DAY_MIN;
   if (offset > DAY_MIN / 2) offset -= DAY_MIN;
   return (nowMin + offset) * MIN_MS;
@@ -43,7 +45,12 @@ export function departureOf(
 ): Departure | null {
   const nodeId = firstBoardNodeId(plan);
   if (nodeId === null) return null;
-  const route = estimateRoute(plan, { [nodeId]: { ok: true, arrivals: boardArrivals } }, clock, margins);
+  const route = estimateRoute(
+    plan,
+    { [nodeId]: { ok: true, arrivals: boardArrivals } },
+    clock,
+    margins,
+  );
   if (route.realtime !== "live" && route.realtime !== "partial") return null;
   const leg = route.legs.find((l) => l.kind === "bus");
   if (leg?.kind !== "bus") return null;

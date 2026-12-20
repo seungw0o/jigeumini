@@ -1,7 +1,26 @@
-import { createLocalJWKSet, exportJWK, generateKeyPair, SignJWT, type JWK, type CryptoKey } from "jose";
-import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  createLocalJWKSet,
+  exportJWK,
+  generateKeyPair,
+  SignJWT,
+  type JWK,
+  type CryptoKey,
+} from "jose";
+import {
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
 import type { KeySet } from "../src/auth";
-import { FAVORITES_LIMIT, handleFavorites, MAX_BODY_BYTES } from "../src/favorites";
+import {
+  FAVORITES_LIMIT,
+  handleFavorites,
+  MAX_BODY_BYTES,
+} from "../src/favorites";
 import { createTestD1 } from "./d1-sqlite";
 
 const PROJECT = "test-project";
@@ -20,7 +39,12 @@ let db: D1Database;
 beforeAll(async () => {
   const pair = await generateKeyPair("RS256");
   privateKey = pair.privateKey as CryptoKey;
-  const jwk: JWK = { ...(await exportJWK(pair.publicKey)), kid: "k1", alg: "RS256", use: "sig" };
+  const jwk: JWK = {
+    ...(await exportJWK(pair.publicKey)),
+    kid: "k1",
+    alg: "RS256",
+    use: "sig",
+  };
   keys = createLocalJWKSet({ keys: [jwk] });
   tokens = { [A]: await sign(A), [B]: await sign(B) };
 });
@@ -50,19 +74,41 @@ const body = (overrides: Record<string, unknown> = {}) => ({
   ...overrides,
 });
 
-type CallInit = { method?: string; uid?: string; body?: unknown; raw?: string; headers?: Record<string, string>; now?: Date };
+type CallInit = {
+  method?: string;
+  uid?: string;
+  body?: unknown;
+  raw?: string;
+  headers?: Record<string, string>;
+  now?: Date;
+};
 
 function call(path: string, init: CallInit = {}) {
   const headers: Record<string, string> = { ...init.headers };
   if (init.uid) headers.Authorization = `Bearer ${tokens[init.uid]}`;
-  const payload = init.raw ?? (init.body === undefined ? undefined : JSON.stringify(init.body));
+  const payload =
+    init.raw ??
+    (init.body === undefined ? undefined : JSON.stringify(init.body));
   if (payload !== undefined) headers["Content-Type"] = "application/json";
-  const request = new Request(`https://w.test${path}`, { method: init.method ?? "GET", headers, body: payload });
-  return handleFavorites(request, db, [PROJECT], { keys, now: init.now ?? NOW });
+  const request = new Request(`https://w.test${path}`, {
+    method: init.method ?? "GET",
+    headers,
+    body: payload,
+  });
+  return handleFavorites(request, db, [PROJECT], {
+    keys,
+    now: init.now ?? NOW,
+  });
 }
 
-const put = (uid: string, id: string, b: unknown = body(), now?: Date) => call(`/favorites/${id}`, { method: "PUT", uid, body: b, now });
-const list = async (uid: string) => ((await (await call("/favorites", { uid })).json()) as { favorites: { id: string }[] }).favorites;
+const put = (uid: string, id: string, b: unknown = body(), now?: Date) =>
+  call(`/favorites/${id}`, { method: "PUT", uid, body: b, now });
+const list = async (uid: string) =>
+  (
+    (await (await call("/favorites", { uid })).json()) as {
+      favorites: { id: string }[];
+    }
+  ).favorites;
 
 describe("handleFavorites auth", () => {
   it("no token -> 401 missing + WWW-Authenticate", async () => {
@@ -77,8 +123,13 @@ describe("handleFavorites auth", () => {
     const failing: KeySet = () => {
       throw new TypeError("fetch failed");
     };
-    const request = new Request("https://w.test/favorites", { headers: { Authorization: `Bearer ${tokens[A]}` } });
-    const res = await handleFavorites(request, db, [PROJECT], { keys: failing, now: NOW });
+    const request = new Request("https://w.test/favorites", {
+      headers: { Authorization: `Bearer ${tokens[A]}` },
+    });
+    const res = await handleFavorites(request, db, [PROJECT], {
+      keys: failing,
+      now: NOW,
+    });
     expect(res.status).toBe(503);
     expect(await res.json()).toEqual({ error: "auth unavailable" });
     expect(JSON.stringify(spy.mock.calls)).not.toContain(tokens[A]);
@@ -116,10 +167,21 @@ describe("handleFavorites CRUD", () => {
 
   it("repeated PUT updates fields and keeps createdAt", async () => {
     await put(A, "p1", body(), at(1));
-    const res = await put(A, "p1", body({ name: "  새 이름  ", position: { lat: 1, lng: 2 } }), at(60));
+    const res = await put(
+      A,
+      "p1",
+      body({ name: "  새 이름  ", position: { lat: 1, lng: 2 } }),
+      at(60),
+    );
     expect(res.status).toBe(200);
-    const { favorite } = (await res.json()) as { favorite: Record<string, unknown> };
-    expect(favorite).toMatchObject({ name: "새 이름", position: { lat: 1, lng: 2 }, createdAt: at(1).toISOString() });
+    const { favorite } = (await res.json()) as {
+      favorite: Record<string, unknown>;
+    };
+    expect(favorite).toMatchObject({
+      name: "새 이름",
+      position: { lat: 1, lng: 2 },
+      createdAt: at(1).toISOString(),
+    });
     expect(await list(A)).toHaveLength(1);
   });
 
@@ -146,10 +208,14 @@ describe("handleFavorites CRUD", () => {
   });
 
   it("enforces the per-user limit", async () => {
-    for (let i = 0; i < FAVORITES_LIMIT; i++) expect((await put(A, `p${i}`)).status).toBe(200);
+    for (let i = 0; i < FAVORITES_LIMIT; i++)
+      expect((await put(A, `p${i}`)).status).toBe(200);
     const over = await put(A, "extra");
     expect(over.status).toBe(409);
-    expect(await over.json()).toEqual({ error: "favorites limit reached", limit: 50 });
+    expect(await over.json()).toEqual({
+      error: "favorites limit reached",
+      limit: 50,
+    });
     expect((await put(A, "p7", body({ name: "바뀜" }))).status).toBe(200);
     expect(await list(A)).toHaveLength(FAVORITES_LIMIT);
     // 다른 사용자의 한도에는 영향이 없다
@@ -159,7 +225,11 @@ describe("handleFavorites CRUD", () => {
 
 describe("handleFavorites validation", () => {
   it("bad JSON -> 400", async () => {
-    const res = await call("/favorites/p1", { method: "PUT", uid: A, raw: "{nope" });
+    const res = await call("/favorites/p1", {
+      method: "PUT",
+      uid: A,
+      raw: "{nope",
+    });
     expect(res.status).toBe(400);
     expect(await res.json()).toEqual({ error: "invalid json" });
   });
@@ -176,19 +246,30 @@ describe("handleFavorites validation", () => {
     expect(await res.json()).toEqual({ error: "invalid body" });
   });
 
-  it.each(["bad%20id", "%E0%A4%A", "a".repeat(65), "%2Fx"])("invalid place id %s -> 400", async (id) => {
-    const res = await put(A, id);
-    expect(res.status).toBe(400);
-    expect(await res.json()).toEqual({ error: "invalid place id" });
-  });
+  it.each(["bad%20id", "%E0%A4%A", "a".repeat(65), "%2Fx"])(
+    "invalid place id %s -> 400",
+    async (id) => {
+      const res = await put(A, id);
+      expect(res.status).toBe(400);
+      expect(await res.json()).toEqual({ error: "invalid place id" });
+    },
+  );
 
   it("extra path segments -> 404", async () => {
-    const res = await call("/favorites/a/b", { method: "PUT", uid: A, body: body() });
+    const res = await call("/favorites/a/b", {
+      method: "PUT",
+      uid: A,
+      body: body(),
+    });
     expect(res.status).toBe(404);
   });
 
   it("oversize body -> 413", async () => {
-    const res = await put(A, "p1", body({ address: "x".repeat(MAX_BODY_BYTES) }));
+    const res = await put(
+      A,
+      "p1",
+      body({ address: "x".repeat(MAX_BODY_BYTES) }),
+    );
     expect(res.status).toBe(413);
     expect(await res.json()).toEqual({ error: "body too large" });
   });

@@ -16,8 +16,12 @@ interface RecordedCall {
 }
 
 const originalFetch = globalThis.fetch;
-const TEST_KEYS = { DATA_GO_KR_KEY: "test-data-key", KAKAO_REST_KEY: "test-kakao-key" } as const;
-const savedKeys: Partial<Record<keyof typeof TEST_KEYS, string | undefined>> = {};
+const TEST_KEYS = {
+  DATA_GO_KR_KEY: "test-data-key",
+  KAKAO_REST_KEY: "test-kakao-key",
+} as const;
+const savedKeys: Partial<Record<keyof typeof TEST_KEYS, string | undefined>> =
+  {};
 
 export function useTestKeys(): void {
   for (const name of Object.keys(TEST_KEYS) as (keyof typeof TEST_KEYS)[]) {
@@ -26,9 +30,17 @@ export function useTestKeys(): void {
   }
 }
 
-export function stubFetch(respond: (url: URL, signal: AbortSignal | undefined) => StubResponse | Promise<StubResponse>) {
+export function stubFetch(
+  respond: (
+    url: URL,
+    signal: AbortSignal | undefined,
+  ) => StubResponse | Promise<StubResponse>,
+) {
   const calls: RecordedCall[] = [];
-  globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) => {
+  globalThis.fetch = (async (
+    input: string | URL | Request,
+    init?: RequestInit,
+  ) => {
     const url = new URL(input instanceof Request ? input.url : String(input));
     calls.push({ url, headers: new Headers(init?.headers) });
     const response = await respond(url, init?.signal ?? undefined);

@@ -2,7 +2,13 @@ import { kstDate, kstIso } from "./kst";
 
 // 하루에 한 구씩 돌아가며 정류소를 잰다. 오너 결정(2026-10-31): 하루 11곳, 모두 순환 (DO duration 무료 한도 13,000 GB-s 때문).
 // 예전 고정 정류소(pinned_stops)는 데이터가 충분해 더는 따로 켜지 않는다. 카탈로그에 있으니 순환에서 다시 뽑힐 수 있다.
-export const ROTATION_DISTRICTS = ["유성구", "서구", "중구", "대덕구", "동구"] as const;
+export const ROTATION_DISTRICTS = [
+  "유성구",
+  "서구",
+  "중구",
+  "대덕구",
+  "동구",
+] as const;
 export const MAX_DAILY_STOPS = 11;
 export const D1_DAILY_ROWS_WRITTEN_LIMIT = 100_000;
 /** 전날 쓴 행이 한도의 80%를 넘으면 오늘 정류소 수를 줄인다 */
@@ -20,11 +26,17 @@ interface PreviousDay {
 
 /** 오늘 잴 정류소 수. 안전 밸브는 줄이기만 하고, 자동으로 MAX_DAILY_STOPS를 넘기지 않는다 */
 export function dailyStopCount(previous: PreviousDay | null): number {
-  if (previous === null || previous.rowsWritten === null) return MAX_DAILY_STOPS;
+  if (previous === null || previous.rowsWritten === null)
+    return MAX_DAILY_STOPS;
   const { stopCount, rowsWritten } = previous;
-  if (rowsWritten > D1_DAILY_ROWS_WRITTEN_LIMIT * VALVE_TRIGGER_RATIO && stopCount > 0) {
+  if (
+    rowsWritten > D1_DAILY_ROWS_WRITTEN_LIMIT * VALVE_TRIGGER_RATIO &&
+    stopCount > 0
+  ) {
     const perStop = rowsWritten / stopCount;
-    const target = Math.floor((D1_DAILY_ROWS_WRITTEN_LIMIT * VALVE_TARGET_RATIO) / perStop);
+    const target = Math.floor(
+      (D1_DAILY_ROWS_WRITTEN_LIMIT * VALVE_TARGET_RATIO) / perStop,
+    );
     // 한도를 낮춘 날에는 전날 수가 새 한도보다 많을 수 있다
     return Math.min(MAX_DAILY_STOPS, stopCount - 1, target);
   }
@@ -33,7 +45,9 @@ export function dailyStopCount(previous: PreviousDay | null): number {
 
 /** 전날 구 다음 구. 처음이면 유성구 */
 export function nextDistrict(previous: string | null): string {
-  const index = ROTATION_DISTRICTS.indexOf(previous as (typeof ROTATION_DISTRICTS)[number]);
+  const index = ROTATION_DISTRICTS.indexOf(
+    previous as (typeof ROTATION_DISTRICTS)[number],
+  );
   return ROTATION_DISTRICTS[(index + 1) % ROTATION_DISTRICTS.length];
 }
 
@@ -65,12 +79,20 @@ const CANDIDATES_SQL = `SELECT node_id, name, ars FROM stop_catalog
  * 순환 정류소는 오늘의 구에서 한 번도 안 잰 곳 먼저, 그다음 가장 오래전에 잰 곳 순으로 뽑는다.
  * 그 구에 남은 정류소가 모자라면 다음 구들에서 채운다.
  */
-export async function chooseDailyStops(db: D1Database, nowMs: number): Promise<RotationResult> {
+export async function chooseDailyStops(
+  db: D1Database,
+  nowMs: number,
+): Promise<RotationResult> {
   const day = kstDate(nowMs);
-  const today = await db.prepare("SELECT * FROM rotation_days WHERE day = ?").bind(day).first<RotationDayRow & { rows_written_prev: number | null }>();
+  const today = await db
+    .prepare("SELECT * FROM rotation_days WHERE day = ?")
+    .bind(day)
+    .first<RotationDayRow & { rows_written_prev: number | null }>();
   if (today) {
     const { results } = await db
-      .prepare("SELECT node_id FROM watched_stops WHERE enabled = 1 ORDER BY node_id")
+      .prepare(
+        "SELECT node_id FROM watched_stops WHERE enabled = 1 ORDER BY node_id",
+      )
       .all<{ node_id: string }>();
     return {
       day,
@@ -82,7 +104,12 @@ export async function chooseDailyStops(db: D1Database, nowMs: number): Promise<R
     };
   }
 
-  const previous = await db.prepare("SELECT * FROM rotation_days WHERE day < ? ORDER BY day DESC LIMIT 1").bind(day).first<RotationDayRow>();
+  const previous = await db
+    .prepare(
+      "SELECT * FROM rotation_days WHERE day < ? ORDER BY day DESC LIMIT 1",
+    )
+    .bind(day)
+    .first<RotationDayRow>();
   // INTEGER PRIMARY KEY의 MAX(id)는 rowid 끝만 보므로 전체를 훑지 않는다
   const ids = await db
     .prepare(
@@ -93,17 +120,33 @@ export async function chooseDailyStops(db: D1Database, nowMs: number): Promise<R
     .first<{ errors: number; arrivals: number; collector_errors: number }>();
   const maxIds = ids ?? { errors: 0, arrivals: 0, collector_errors: 0 };
   const rowsWrittenPrev = previous
-    ? maxIds.errors - previous.errors_max_id + (maxIds.arrivals - previous.arrivals_max_id) + (maxIds.collector_errors - previous.collector_errors_max_id)
+    ? maxIds.errors -
+      previous.errors_max_id +
+      (maxIds.arrivals - previous.arrivals_max_id) +
+      (maxIds.collector_errors - previous.collector_errors_max_id)
     : null;
 
-  const rotatingCount = dailyStopCount(previous ? { stopCount: previous.stop_count, rowsWritten: rowsWrittenPrev } : null);
+  const rotatingCount = dailyStopCount(
+    previous
+      ? { stopCount: previous.stop_count, rowsWritten: rowsWrittenPrev }
+      : null,
+  );
   const district = nextDistrict(previous?.district ?? null);
 
   const chosen: { node_id: string; name: string; ars: string | null }[] = [];
-  const start = ROTATION_DISTRICTS.indexOf(district as (typeof ROTATION_DISTRICTS)[number]);
-  for (let step = 0; step < ROTATION_DISTRICTS.length && chosen.length < rotatingCount; step++) {
+  const start = ROTATION_DISTRICTS.indexOf(
+    district as (typeof ROTATION_DISTRICTS)[number],
+  );
+  for (
+    let step = 0;
+    step < ROTATION_DISTRICTS.length && chosen.length < rotatingCount;
+    step++
+  ) {
     const name = ROTATION_DISTRICTS[(start + step) % ROTATION_DISTRICTS.length];
-    const { results } = await db.prepare(CANDIDATES_SQL).bind(name, rotatingCount - chosen.length).all<{ node_id: string; name: string; ars: string | null }>();
+    const { results } = await db
+      .prepare(CANDIDATES_SQL)
+      .bind(name, rotatingCount - chosen.length)
+      .all<{ node_id: string; name: string; ars: string | null }>();
     chosen.push(...results);
   }
 
@@ -111,12 +154,18 @@ export async function chooseDailyStops(db: D1Database, nowMs: number): Promise<R
   const enable = db.prepare(
     "INSERT INTO watched_stops (node_id, name, enabled, created_at) VALUES (?, ?, 1, ?) ON CONFLICT(node_id) DO UPDATE SET enabled = 1",
   );
-  const markMeasured = db.prepare("UPDATE stop_catalog SET last_measured_on = ?, measure_count = measure_count + 1 WHERE node_id = ?");
+  const markMeasured = db.prepare(
+    "UPDATE stop_catalog SET last_measured_on = ?, measure_count = measure_count + 1 WHERE node_id = ?",
+  );
   await db.batch([
     // 어제 켜 둔 정류소(예전 고정 포함)를 끈다. 켜져 있던 DO는 다음 알람에서 꺼진 것을 보고 멈춘다
     db.prepare("UPDATE watched_stops SET enabled = 0 WHERE enabled = 1"),
     ...chosen.flatMap((stop) => [
-      enable.bind(stop.node_id, `${stop.name}${stop.ars ? ` (ARS ${stop.ars})` : ""} · 순환 측정`, at),
+      enable.bind(
+        stop.node_id,
+        `${stop.name}${stop.ars ? ` (ARS ${stop.ars})` : ""} · 순환 측정`,
+        at,
+      ),
       markMeasured.bind(day, stop.node_id),
     ]),
     db
@@ -124,7 +173,17 @@ export async function chooseDailyStops(db: D1Database, nowMs: number): Promise<R
         `INSERT INTO rotation_days (day, district, stop_count, rotating_count, errors_max_id, arrivals_max_id, collector_errors_max_id, rows_written_prev, created_at)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       )
-      .bind(day, district, chosen.length, chosen.length, maxIds.errors, maxIds.arrivals, maxIds.collector_errors, rowsWrittenPrev, at),
+      .bind(
+        day,
+        district,
+        chosen.length,
+        chosen.length,
+        maxIds.errors,
+        maxIds.arrivals,
+        maxIds.collector_errors,
+        rowsWrittenPrev,
+        at,
+      ),
   ]);
 
   return {

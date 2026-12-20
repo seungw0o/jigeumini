@@ -1,4 +1,9 @@
-import { createRemoteJWKSet, jwtVerify, errors, type JWTVerifyGetKey } from "jose";
+import {
+  createRemoteJWKSet,
+  jwtVerify,
+  errors,
+  type JWTVerifyGetKey,
+} from "jose";
 
 const GOOGLE_JWKS_URL =
   "https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com";
@@ -34,7 +39,8 @@ function withKidCheck(keys: KeySet): KeySet {
   };
 }
 
-const issuerOf = (projectId: string) => `https://securetoken.google.com/${projectId}`;
+const issuerOf = (projectId: string) =>
+  `https://securetoken.google.com/${projectId}`;
 
 export function parseProjectIds(value: string | undefined): string[] {
   return (value ?? "")
@@ -54,14 +60,18 @@ export async function verifyIdToken(
 
   let payload;
   try {
-    ({ payload } = await jwtVerify(token, withKidCheck(options.keys ?? remoteKeys), {
-      issuer: projectIds.map(issuerOf),
-      audience: [...projectIds],
-      algorithms: ["RS256"],
-      requiredClaims: ["exp", "iat", "sub", "auth_time"],
-      clockTolerance: CLOCK_TOLERANCE_SECONDS,
-      currentDate: now,
-    }));
+    ({ payload } = await jwtVerify(
+      token,
+      withKidCheck(options.keys ?? remoteKeys),
+      {
+        issuer: projectIds.map(issuerOf),
+        audience: [...projectIds],
+        algorithms: ["RS256"],
+        requiredClaims: ["exp", "iat", "sub", "auth_time"],
+        clockTolerance: CLOCK_TOLERANCE_SECONDS,
+        currentDate: now,
+      },
+    ));
   } catch (err) {
     if (err instanceof AuthError) throw err;
     // JWTExpired는 JWTClaimValidationFailed의 하위 클래스라 먼저 검사한다
@@ -83,19 +93,22 @@ export async function verifyIdToken(
 
   // 목록을 넣으면 jose는 iss와 aud를 따로 검사한다. 두 값이 같은 프로젝트를 가리키는지 따로 확인한다
   const { aud, iss } = payload;
-  if (typeof aud !== "string" || iss !== issuerOf(aud)) throw new AuthError("invalid");
+  if (typeof aud !== "string" || iss !== issuerOf(aud))
+    throw new AuthError("invalid");
 
   const limit = nowSec + CLOCK_TOLERANCE_SECONDS;
   const { iat, auth_time: authTime, sub } = payload;
   if (typeof iat !== "number" || iat > limit) throw new AuthError("invalid");
-  if (typeof authTime !== "number" || authTime > limit) throw new AuthError("invalid");
+  if (typeof authTime !== "number" || authTime > limit)
+    throw new AuthError("invalid");
   if (typeof sub !== "string" || sub.length === 0 || sub.length > 128) {
     throw new AuthError("invalid");
   }
   return { uid: sub };
 }
 
-type AuthResult = { ok: true; uid: string } | { ok: false; reason: AuthFailure };
+type AuthResult =
+  { ok: true; uid: string } | { ok: false; reason: AuthFailure };
 
 export async function authenticate(
   request: Request,

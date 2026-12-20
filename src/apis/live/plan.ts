@@ -3,9 +3,18 @@
 import { regionOf } from "@/shared/region";
 import type { BusType, LatLng } from "@/utils/types";
 import { haversineMeters } from "../geo";
-import type { KakaoTransitResult, KakaoTransitRoute, KakaoTransitStep } from "../kakao/types";
+import type {
+  KakaoTransitResult,
+  KakaoTransitRoute,
+  KakaoTransitStep,
+} from "../kakao/types";
 import { normalizeStopName } from "../matching";
-import type { PlannedBusLeg, PlannedLeg, PlannedRoute, RouteEnd } from "./types";
+import type {
+  PlannedBusLeg,
+  PlannedLeg,
+  PlannedRoute,
+  RouteEnd,
+} from "./types";
 
 // 카카오 vehicle type 원문 -> 유형. 실호출에서 본 값은 일반, 마을, 광역
 const BUS_TYPES: Record<string, BusType> = {
@@ -25,13 +34,22 @@ const SEOUL_BUS_TYPES: Record<string, BusType> = {
   직행: "wide",
 };
 
-export function toPlannedRoutes(result: KakaoTransitResult, origin: RouteEnd, destination: RouteEnd): PlannedRoute[] {
+export function toPlannedRoutes(
+  result: KakaoTransitResult,
+  origin: RouteEnd,
+  destination: RouteEnd,
+): PlannedRoute[] {
   return result.routes.filter(isBusOnly).map((route, i) => ({
     id: `l${i}`,
     fare: route.fare.value,
     transferCount: route.transfers,
     totalSeconds: route.totalSeconds,
-    legs: fillMissingWalks(toLegs(route.steps, origin, destination), route.totalSeconds, origin, destination),
+    legs: fillMissingWalks(
+      toLegs(route.steps, origin, destination),
+      route.totalSeconds,
+      origin,
+      destination,
+    ),
   }));
 }
 
@@ -43,8 +61,18 @@ const FALLBACK_WALK_M_PER_S = 0.85;
 // 카카오 publictraffic은 출발지 -> 첫 정류장, 마지막 정류장 -> 도착지, 붙어 있는 두 BUS 구간 사이 도보를 빼고 주고
 // 그 시간은 totalSeconds에만 넣는다(2026-10-22 실호출: 출발지에서 607m 떨어진 정류장인데 WALKING 없음).
 // 빈 자리마다 직선 거리 비율로 남는 시간(totalSeconds - 구간 합)을 나눠 도보 구간을 만들고, 남는 시간이 없으면 속도로 어림한다.
-function fillMissingWalks(legs: PlannedLeg[], totalSeconds: number, origin: RouteEnd, destination: RouteEnd): PlannedLeg[] {
-  type Gap = { index: number; from: { name: string; position: LatLng }; to: { name: string; position: LatLng }; m: number };
+function fillMissingWalks(
+  legs: PlannedLeg[],
+  totalSeconds: number,
+  origin: RouteEnd,
+  destination: RouteEnd,
+): PlannedLeg[] {
+  type Gap = {
+    index: number;
+    from: { name: string; position: LatLng };
+    to: { name: string; position: LatLng };
+    m: number;
+  };
   const gaps: Gap[] = [];
   const addGap = (index: number, from: Gap["from"], to: Gap["to"]) => {
     const m = haversineMeters(from.position, to.position);
@@ -59,11 +87,15 @@ function fillMissingWalks(legs: PlannedLeg[], totalSeconds: number, origin: Rout
   });
   if (gaps.length === 0) return legs;
 
-  const missingS = totalSeconds - legs.reduce((sum, leg) => sum + leg.seconds, 0);
+  const missingS =
+    totalSeconds - legs.reduce((sum, leg) => sum + leg.seconds, 0);
   const gapM = gaps.reduce((sum, gap) => sum + gap.m, 0);
   const result = [...legs];
   for (const gap of [...gaps].reverse()) {
-    const seconds = missingS > 0 ? Math.round((missingS * gap.m) / gapM) : Math.round(gap.m / FALLBACK_WALK_M_PER_S);
+    const seconds =
+      missingS > 0
+        ? Math.round((missingS * gap.m) / gapM)
+        : Math.round(gap.m / FALLBACK_WALK_M_PER_S);
     result.splice(gap.index, 0, {
       kind: "walk",
       seconds,
@@ -86,7 +118,12 @@ function isBusOnly(route: KakaoTransitRoute): boolean {
   let hasBus = false;
   for (const step of route.steps) {
     if (step.mode === "bus") {
-      if (step.path.length === 0 || routeNosOf(step).length === 0 || !step.stopNames[0]) return false;
+      if (
+        step.path.length === 0 ||
+        routeNosOf(step).length === 0 ||
+        !step.stopNames[0]
+      )
+        return false;
       hasBus = true;
     } else if (step.mode !== "walk") {
       return false;
@@ -95,8 +132,14 @@ function isBusOnly(route: KakaoTransitRoute): boolean {
   return hasBus;
 }
 
-function toLegs(steps: KakaoTransitStep[], origin: RouteEnd, destination: RouteEnd): PlannedLeg[] {
-  const legs: (PlannedLeg | null)[] = steps.map((step) => (step.mode === "bus" ? toBusLeg(step) : null));
+function toLegs(
+  steps: KakaoTransitStep[],
+  origin: RouteEnd,
+  destination: RouteEnd,
+): PlannedLeg[] {
+  const legs: (PlannedLeg | null)[] = steps.map((step) =>
+    step.mode === "bus" ? toBusLeg(step) : null,
+  );
   return steps.map((step, i) => {
     const bus = legs[i];
     if (bus) return bus;
@@ -117,18 +160,33 @@ function toBusLeg(step: KakaoTransitStep): PlannedBusLeg {
   return {
     kind: "bus",
     routeNos: routeNosOf(step),
-    busType: (regionOf(step.path[0]) === "seoul" ? SEOUL_BUS_TYPES : BUS_TYPES)[step.vehicles[0]?.type ?? ""] ?? "trunk",
+    busType:
+      (regionOf(step.path[0]) === "seoul" ? SEOUL_BUS_TYPES : BUS_TYPES)[
+        step.vehicles[0]?.type ?? ""
+      ] ?? "trunk",
     seconds: step.seconds,
     distanceM: step.distanceM,
     stopCount: Math.max(0, step.stopNames.length - 1),
-    board: { name: step.stopNames[0], position: step.path[0], nodeId: null, arsId: null },
-    alight: { name: step.stopNames.at(-1) ?? step.stopNames[0], position: step.path.at(-1) ?? step.path[0], nodeId: null, arsId: null },
+    board: {
+      name: step.stopNames[0],
+      position: step.path[0],
+      nodeId: null,
+      arsId: null,
+    },
+    alight: {
+      name: step.stopNames.at(-1) ?? step.stopNames[0],
+      position: step.path.at(-1) ?? step.path[0],
+      nodeId: null,
+      arsId: null,
+    },
     path: step.path,
   };
 }
 
 function routeNosOf(step: KakaoTransitStep): string[] {
-  return [...new Set(step.vehicles.map((vehicle) => vehicle.name).filter(Boolean))];
+  return [
+    ...new Set(step.vehicles.map((vehicle) => vehicle.name).filter(Boolean)),
+  ];
 }
 
 function isBusLeg(leg: PlannedLeg | null): leg is PlannedBusLeg {

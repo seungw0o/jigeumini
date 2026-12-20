@@ -2,7 +2,12 @@ import { describe, expect, it } from "vitest";
 import type { Env } from "../src/env";
 import { runMorningCron } from "../src/index";
 import { kstIso } from "../src/kst";
-import { chooseDailyStops, dailyStopCount, MAX_DAILY_STOPS, nextDistrict } from "../src/rotation";
+import {
+  chooseDailyStops,
+  dailyStopCount,
+  MAX_DAILY_STOPS,
+  nextDistrict,
+} from "../src/rotation";
 import { createTestD1 } from "./d1-sqlite";
 
 type DB = ReturnType<typeof createTestD1>;
@@ -12,12 +17,18 @@ const DAY = 24 * 60 * 60 * 1000;
 const PINNED = ["8001318", "8001568", "8002452", "8007244"];
 
 async function seedCatalog(db: DB, counts: Record<string, number>) {
-  for (const id of PINNED) await db.prepare("INSERT INTO pinned_stops (node_id, name) VALUES (?, ?)").bind(id, `고정 ${id}`).run();
+  for (const id of PINNED)
+    await db
+      .prepare("INSERT INTO pinned_stops (node_id, name) VALUES (?, ?)")
+      .bind(id, `고정 ${id}`)
+      .run();
   let next = 9000000;
   for (const [district, count] of Object.entries(counts)) {
     for (let i = 0; i < count; i++) {
       await db
-        .prepare("INSERT INTO stop_catalog (node_id, ars, name, lat, lng, district) VALUES (?, ?, ?, 36.3, 127.4, ?)")
+        .prepare(
+          "INSERT INTO stop_catalog (node_id, ars, name, lat, lng, district) VALUES (?, ?, ?, 36.3, 127.4, ?)",
+        )
         .bind(String(next++), null, `${district} 정류소 ${i}`, district)
         .run();
     }
@@ -25,14 +36,24 @@ async function seedCatalog(db: DB, counts: Record<string, number>) {
 }
 
 async function enabled(db: DB): Promise<string[]> {
-  const { results } = await db.prepare("SELECT node_id FROM watched_stops WHERE enabled = 1 ORDER BY node_id").all<{ node_id: string }>();
+  const { results } = await db
+    .prepare(
+      "SELECT node_id FROM watched_stops WHERE enabled = 1 ORDER BY node_id",
+    )
+    .all<{ node_id: string }>();
   return results.map((r) => r.node_id);
 }
 
-async function districtOf(db: DB, ids: string[]): Promise<Record<string, number>> {
+async function districtOf(
+  db: DB,
+  ids: string[],
+): Promise<Record<string, number>> {
   const out: Record<string, number> = {};
   for (const id of ids) {
-    const row = await db.prepare("SELECT district FROM stop_catalog WHERE node_id = ?").bind(id).first<{ district: string }>();
+    const row = await db
+      .prepare("SELECT district FROM stop_catalog WHERE node_id = ?")
+      .bind(id)
+      .first<{ district: string }>();
     out[row!.district] = (out[row!.district] ?? 0) + 1;
   }
   return out;
@@ -79,14 +100,29 @@ describe("chooseDailyStops", () => {
     await seedCatalog(db, { 유성구: 70, 서구: 10 });
     const res = await chooseDailyStops(db, T0);
 
-    expect(res).toMatchObject({ day: "2026-10-23", district: "유성구", stopCount: 11, reused: false, rowsWrittenPrev: null });
+    expect(res).toMatchObject({
+      day: "2026-10-23",
+      district: "유성구",
+      stopCount: 11,
+      reused: false,
+      rowsWrittenPrev: null,
+    });
     expect(res.rotating).toHaveLength(11);
     const on = await enabled(db);
     expect(on).toEqual(res.rotating);
     for (const id of PINNED) expect(on).not.toContain(id);
     expect(await districtOf(db, res.rotating)).toEqual({ 유성구: 11 });
-    const day = await db.prepare("SELECT district, stop_count, rotating_count FROM rotation_days WHERE day = ?").bind("2026-10-23").first();
-    expect(day).toEqual({ district: "유성구", stop_count: 11, rotating_count: 11 });
+    const day = await db
+      .prepare(
+        "SELECT district, stop_count, rotating_count FROM rotation_days WHERE day = ?",
+      )
+      .bind("2026-10-23")
+      .first();
+    expect(day).toEqual({
+      district: "유성구",
+      stop_count: 11,
+      rotating_count: 11,
+    });
   });
 
   it("former pinned stops are turned off and can be picked again by the rotation", async () => {
@@ -94,8 +130,18 @@ describe("chooseDailyStops", () => {
     await seedCatalog(db, { 유성구: 70, 서구: 10 });
     // 운영 D1처럼 예전 고정 4곳이 서구 카탈로그에 있고 켜져 있다
     for (const id of PINNED) {
-      await db.prepare("INSERT INTO stop_catalog (node_id, ars, name, lat, lng, district) VALUES (?, NULL, ?, 36.3, 127.4, '서구')").bind(id, `고정 ${id}`).run();
-      await db.prepare("INSERT INTO watched_stops (node_id, name, enabled, created_at) VALUES (?, ?, 1, ?)").bind(id, `고정 ${id}`, kstIso(T0 - DAY)).run();
+      await db
+        .prepare(
+          "INSERT INTO stop_catalog (node_id, ars, name, lat, lng, district) VALUES (?, NULL, ?, 36.3, 127.4, '서구')",
+        )
+        .bind(id, `고정 ${id}`)
+        .run();
+      await db
+        .prepare(
+          "INSERT INTO watched_stops (node_id, name, enabled, created_at) VALUES (?, ?, 1, ?)",
+        )
+        .bind(id, `고정 ${id}`, kstIso(T0 - DAY))
+        .run();
     }
 
     await chooseDailyStops(db, T0);
@@ -126,12 +172,17 @@ describe("chooseDailyStops", () => {
 
     expect(day2.district).toBe("서구");
     // 서구 3 + 중구 2 + 대덕구·동구 0 + 유성구는 안 잰 1곳 먼저, 나머지 5곳은 가장 오래전에 잰 곳
-    expect(await districtOf(db, day2.rotating)).toEqual({ 서구: 3, 중구: 2, 유성구: 6 });
+    expect(await districtOf(db, day2.rotating)).toEqual({
+      서구: 3,
+      중구: 2,
+      유성구: 6,
+    });
     const reused = day2.rotating.filter((id) => day1.rotating.includes(id));
     expect(reused).toHaveLength(5);
     const on = await enabled(db);
     expect(on).toHaveLength(11);
-    for (const id of day1.rotating.filter((id) => !day2.rotating.includes(id))) expect(on).not.toContain(id);
+    for (const id of day1.rotating.filter((id) => !day2.rotating.includes(id)))
+      expect(on).not.toContain(id);
   });
 
   it("counts rows written since yesterday's snapshot and shrinks when it is too many", async () => {
@@ -168,7 +219,12 @@ describe("runMorningCron", () => {
       DB: db,
       STOP_MONITOR: {
         idFromName: (name: string) => name,
-        get: () => ({ start: async (nodeId: string) => (started.push(nodeId), { nodeId, nextAlarmAt: "" }) }),
+        get: () => ({
+          start: async (nodeId: string) => (
+            started.push(nodeId),
+            { nodeId, nextAlarmAt: "" }
+          ),
+        }),
       },
     } as unknown as Env;
 
@@ -176,7 +232,11 @@ describe("runMorningCron", () => {
 
     expect(started.sort()).toEqual(await enabled(db));
     expect(started).toHaveLength(11);
-    expect(await db.prepare("SELECT node_id, lead_bucket_min, n FROM margin_hist").all()).toMatchObject({
+    expect(
+      await db
+        .prepare("SELECT node_id, lead_bucket_min, n FROM margin_hist")
+        .all(),
+    ).toMatchObject({
       results: [{ node_id: "8001318", lead_bucket_min: 5, n: 1 }],
     });
   });

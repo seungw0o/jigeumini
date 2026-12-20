@@ -26,7 +26,13 @@ export const REGION_CENTERS: Record<Region, LatLng> = {
 export function regionOf({ lat, lng }: LatLng): Region | null {
   for (const region of ["daejeon", "seoul"] as const) {
     const b = BOUNDS[region];
-    if (lat >= b.minLat && lat <= b.maxLat && lng >= b.minLng && lng <= b.maxLng) return region;
+    if (
+      lat >= b.minLat &&
+      lat <= b.maxLat &&
+      lng >= b.minLng &&
+      lng <= b.maxLng
+    )
+      return region;
   }
   return null;
 }
@@ -54,5 +60,7 @@ export const isStopId = (stopId: string) => stopRegionOf(stopId) !== null;
  */
 export function routeNoKey(routeNo: string, stopId: string | null): string {
   const key = routeNo.replace(/\s/g, "");
-  return stopId !== null && stopRegionOf(stopId) === "seoul" ? key.replace(/\([^)]*\)/g, "") : key;
+  return stopId !== null && stopRegionOf(stopId) === "seoul"
+    ? key.replace(/\([^)]*\)/g, "")
+    : key;
 }

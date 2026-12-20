@@ -67,7 +67,10 @@ export function RouteSwitcher({
                 >
                   <BusSequence route={route} size="sm" />
                   <span>
-                    약 <span className={active ? "font-bold" : "font-semibold"}>{formatShortClock(route.arriveAt)}</span>{" "}
+                    약{" "}
+                    <span className={active ? "font-bold" : "font-semibold"}>
+                      {formatShortClock(route.arriveAt)}
+                    </span>{" "}
                     도착
                   </span>
                 </Link>

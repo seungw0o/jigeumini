@@ -12,13 +12,17 @@ export async function GET(request: NextRequest) {
   const pair = parseRoutePair(params);
   if (!pair) {
     return Response.json(
-      { error: { code: "BAD_REQUEST", message: "from and to must be lat,lng" } } satisfies LiveErrorResponse,
+      {
+        error: { code: "BAD_REQUEST", message: "from and to must be lat,lng" },
+      } satisfies LiveErrorResponse,
       { status: 400, headers: NO_STORE },
     );
   }
   if (readFailFlag(params) === "routes") {
     return Response.json(
-      { error: { code: "FORCED", message: "forced failure (?fail=routes)" } } satisfies LiveErrorResponse,
+      {
+        error: { code: "FORCED", message: "forced failure (?fail=routes)" },
+      } satisfies LiveErrorResponse,
       { status: 502, headers: NO_STORE },
     );
   }
@@ -29,7 +33,12 @@ export async function GET(request: NextRequest) {
   } catch (error) {
     if (!isApiError(error)) throw error;
     return Response.json(
-      { error: { code: error.code, message: `route search failed (${error.source})` } } satisfies LiveErrorResponse,
+      {
+        error: {
+          code: error.code,
+          message: `route search failed (${error.source})`,
+        },
+      } satisfies LiveErrorResponse,
       { status: 502, headers: NO_STORE },
     );
   }

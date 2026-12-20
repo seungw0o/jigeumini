@@ -14,7 +14,11 @@ import type {
 
 const BASE_URL = "https://dapi.kakao.com";
 
-const STEP_MODES: Record<string, TransitStepMode> = { BUS: "bus", SUBWAY: "subway", WALKING: "walk" };
+const STEP_MODES: Record<string, TransitStepMode> = {
+  BUS: "bus",
+  SUBWAY: "subway",
+  WALKING: "walk",
+};
 
 type Json = Record<string, unknown>;
 
@@ -25,7 +29,10 @@ interface TransitQuery {
   destinationName?: string;
 }
 
-export async function getTransitRoutes(query: TransitQuery, options?: RequestOptions): Promise<KakaoTransitResult> {
+export async function getTransitRoutes(
+  query: TransitQuery,
+  options?: RequestOptions,
+): Promise<KakaoTransitResult> {
   const json = await kakaoGet(
     "/v2/routing/publictraffic",
     {
@@ -48,15 +55,26 @@ export async function getTransitRoutes(query: TransitQuery, options?: RequestOpt
   };
 }
 
-export async function getWalkRoute(origin: LatLng, destination: LatLng, options?: RequestOptions): Promise<KakaoWalkRoute> {
-  const json = await kakaoGet("/v2/routing/walk", endpoints(origin, destination), options);
+export async function getWalkRoute(
+  origin: LatLng,
+  destination: LatLng,
+  options?: RequestOptions,
+): Promise<KakaoWalkRoute> {
+  const json = await kakaoGet(
+    "/v2/routing/walk",
+    endpoints(origin, destination),
+    options,
+  );
   const route = record(json.route);
   const properties = record(route.properties);
-  if (properties.totalTime === undefined) throw new ApiError("PARSE", "kakao", "walk: no route.properties.totalTime");
+  if (properties.totalTime === undefined)
+    throw new ApiError("PARSE", "kakao", "walk: no route.properties.totalTime");
   return {
     distanceM: num(properties.totalDistance),
     seconds: num(properties.totalTime),
-    path: list(route.legs).flatMap((leg) => list(record(leg).steps).flatMap((step) => toPath(record(step).path))),
+    path: list(route.legs).flatMap((leg) =>
+      list(record(leg).steps).flatMap((step) => toPath(record(step).path)),
+    ),
   };
 }
 
@@ -71,13 +89,17 @@ interface PlaceSearchOptions extends RequestOptions {
   size?: number;
 }
 
-export async function searchPlaces(query: string, options: PlaceSearchOptions = {}): Promise<PlaceSearchResult> {
+export async function searchPlaces(
+  query: string,
+  options: PlaceSearchOptions = {},
+): Promise<PlaceSearchResult> {
   const params: Record<string, string> = { query };
   if (options.near) {
     params.x = String(options.near.lng);
     params.y = String(options.near.lat);
     params.sort = options.sort ?? "distance";
-    if (options.radiusM !== undefined) params.radius = String(Math.min(20000, Math.round(options.radiusM)));
+    if (options.radiusM !== undefined)
+      params.radius = String(Math.min(20000, Math.round(options.radiusM)));
   }
   if (options.page !== undefined) params.page = String(options.page);
   if (options.size !== undefined) params.size = String(options.size);
@@ -91,11 +113,19 @@ export async function searchPlaces(query: string, options: PlaceSearchOptions = 
   };
 }
 
-async function kakaoGet(path: string, params: Record<string, string>, options?: RequestOptions): Promise<Json> {
+async function kakaoGet(
+  path: string,
+  params: Record<string, string>,
+  options?: RequestOptions,
+): Promise<Json> {
   const key = readKey("KAKAO_REST_KEY", "kakao");
   const url = new URL(path, BASE_URL);
-  for (const [name, value] of Object.entries(params)) url.searchParams.set(name, value);
-  const json = await requestJson("kakao", url, { ...options, headers: { Authorization: `KakaoAK ${key}` } });
+  for (const [name, value] of Object.entries(params))
+    url.searchParams.set(name, value);
+  const json = await requestJson("kakao", url, {
+    ...options,
+    headers: { Authorization: `KakaoAK ${key}` },
+  });
   if (typeof json !== "object" || json === null || Array.isArray(json)) {
     throw new ApiError("PARSE", "kakao", `${path}: body is not an object`);
   }
@@ -103,7 +133,10 @@ async function kakaoGet(path: string, params: Record<string, string>, options?: 
 }
 
 // 카카오 좌표는 x = 경도, y = 위도
-function endpoints(origin: LatLng, destination: LatLng): Record<string, string> {
+function endpoints(
+  origin: LatLng,
+  destination: LatLng,
+): Record<string, string> {
   return {
     start_x: String(origin.lng),
     start_y: String(origin.lat),
@@ -121,7 +154,11 @@ function toTransitRoute(raw: unknown): KakaoTransitRoute {
     totalDistanceM: num(properties.totalDistance),
     totalSeconds: num(properties.totalTime),
     transfers: num(properties.transfers),
-    fare: { value: num(fare.value), min: optionalNum(fare.min), max: optionalNum(fare.max) },
+    fare: {
+      value: num(fare.value),
+      min: optionalNum(fare.min),
+      max: optionalNum(fare.max),
+    },
     steps: list(route.steps).map(toTransitStep),
   };
 }
@@ -155,8 +192,12 @@ function toPlace(raw: unknown): Place {
   const doc = record(raw);
   const lat = Number(doc.y);
   const lng = Number(doc.x);
-  if (!Number.isFinite(lat) || !Number.isFinite(lng)) throw new ApiError("PARSE", "kakao", "place without coordinates");
-  const categoryPath = str(doc.category_name).split(">").map((part) => part.trim()).filter(Boolean);
+  if (!Number.isFinite(lat) || !Number.isFinite(lng))
+    throw new ApiError("PARSE", "kakao", "place without coordinates");
+  const categoryPath = str(doc.category_name)
+    .split(">")
+    .map((part) => part.trim())
+    .filter(Boolean);
   const distance = optionalNum(doc.distance);
   return {
     id: str(doc.id),
@@ -169,7 +210,9 @@ function toPlace(raw: unknown): Place {
 }
 
 function record(value: unknown): Json {
-  return typeof value === "object" && value !== null && !Array.isArray(value) ? (value as Json) : {};
+  return typeof value === "object" && value !== null && !Array.isArray(value)
+    ? (value as Json)
+    : {};
 }
 
 function list(value: unknown): unknown[] {
@@ -177,7 +220,11 @@ function list(value: unknown): unknown[] {
 }
 
 function str(value: unknown): string {
-  return typeof value === "string" ? value.trim() : typeof value === "number" ? String(value) : "";
+  return typeof value === "string"
+    ? value.trim()
+    : typeof value === "number"
+      ? String(value)
+      : "";
 }
 
 function num(value: unknown): number {

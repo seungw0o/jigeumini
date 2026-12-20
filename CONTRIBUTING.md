@@ -54,37 +54,62 @@ fix(collector): 하루 순환 정류소 수를 11곳으로 줄임
 
 ## 코드
 
-포맷은 Prettier, 린트는 ESLint(`eslint.config.mjs`, `eslint-config-next/core-web-vitals`, `eslint-config-next/typescript`)에 맡깁니다. Prettier 설정은 별도 PR에서 추가합니다. 커밋 전에 `pnpm format`, `pnpm lint`, `npx tsc --noEmit`, `pnpm test`(`workers/` 변경 시 `pnpm --dir workers/collector test`)를 돌립니다.
+포맷은 Prettier에, 린트는 ESLint에 맡깁니다. ESLint 설정은 `eslint.config.mjs`에 있고, `eslint-config-next/core-web-vitals`와 `eslint-config-next/typescript` 규칙을 씁니다.
 
-- `eslint.config.mjs`의 `WORKER_SHARED_FILES`에 올라간 파일은 Cloudflare Worker(`workers/collector`)와 같이 번들되므로 `server-only`, `next/*`, `@/` 별칭, `process.env`를 쓰면 린트 에러가 납니다. 공유 파일이 import하는 파일도 Worker에 함께 번들되므로 목록에 같이 넣습니다(예: `src/shared/estimate.ts`가 import하는 `src/shared/transfer.ts`). `src/shared/transfer.ts`는 별도 PR에서 목록에 추가합니다.
+커밋 전에 `pnpm format`, `pnpm lint`, `npx tsc --noEmit`, `pnpm test`를 돌립니다. `workers/`를 바꿨으면 `pnpm --dir workers/collector test`도 돌립니다.
+
+Worker 공유 파일:
+
+- `eslint.config.mjs`에 있는 `WORKER_SHARED_FILES` 목록의 파일은 Cloudflare Worker(`workers/collector`)와 함께 번들됩니다. 이 파일들에서 `server-only`, `next/*`, `@/` 별칭, `process.env`를 쓰면 린트 에러가 납니다.
+- 공유 파일이 import하는 파일도 Worker에 함께 번들되므로 목록에 같이 넣습니다. 예: `src/shared/estimate.ts`가 import하는 `src/shared/transfer.ts`
+- `src/shared/transfer.ts`는 별도 PR에서 목록에 추가합니다.
 
 이름:
 
 - 변수, 함수: `camelCase`
 - 타입(`type`, `interface`), 컴포넌트: `PascalCase`
-- 상수: `UPPER_SNAKE_CASE`. 시간·거리·크기 등 단위가 있으면 짧은 접미사(`_MS`, `_SEC`, `_MIN`, `_M`, `_PX`)만 붙입니다. `_SECONDS`나 `_S`는 쓰지 않습니다. 예: `DEFAULT_TIMEOUT_MS`, `TRANSFER_FALLBACK_SLACK_SEC`, `SEOUL_SEARCH_RADIUS_M`. 기존 상수 이름 변경은 별도 PR에서 진행합니다.
+- 상수: `UPPER_SNAKE_CASE`
+  - 시간, 거리, 크기처럼 단위가 있는 값에는 짧은 접미사(`_MS`, `_SEC`, `_MIN`, `_M`, `_PX`)만 붙입니다. `_SECONDS`나 `_S`는 쓰지 않습니다.
+  - 예: `DEFAULT_TIMEOUT_MS`, `TRANSFER_FALLBACK_SLACK_SEC`, `SEOUL_SEARCH_RADIUS_M`
+  - 기존 상수 이름은 별도 PR에서 바꿉니다.
 - 훅: `use`로 시작하는 `camelCase`. 예: `useNow`, `useGeolocation`
-- 파일: 컴포넌트, 훅, 에셋을 포함해 모든 파일은 `kebab-case`를 씁니다. 코드 안의 컴포넌트·훅·타입 이름(`MainSearchBar`, `useGeolocation`)은 그대로 둡니다. Next.js 특수 파일(`page.tsx`, `layout.tsx`, `manifest.ts`)은 정해진 이름을 유지합니다. 기존 파일 이름 변경은 별도 PR에서 진행합니다.
+- 파일: 컴포넌트, 훅, 에셋을 포함해 모든 파일 이름을 `kebab-case`로 씁니다.
   - 컴포넌트(`src/components/`, `src/app/**/_components/`): `kebab-case.tsx` (예: `main-search-bar.tsx`)
   - 훅(`src/hooks/`): `use-*.ts` (예: `use-geolocation.ts`)
-  - 유틸·공유 모듈(`src/utils/`, `src/shared/`): `kebab-case.ts` (예: `recent-routes.ts`)
+  - 유틸, 공유 모듈(`src/utils/`, `src/shared/`): `kebab-case.ts` (예: `recent-routes.ts`)
   - 에셋(`src/assets/`): `kebab-case.tsx`, `kebab-case.ts` (예: `logo.tsx`, `icons.tsx`, `wordmark.ts`)
   - Worker(`workers/collector/src/`): `kebab-case.ts` (예: `alert-monitor.ts`, `leave-by.ts`, `prediction-errors.ts`)
-  - API 모듈(`src/apis/`): `kebab-case`에 역할 접미사를 유지합니다(`*.server.ts`, `client.ts`, `*.query.ts`, `parse.ts`, `types.ts`).
-  - 테스트: `src/`는 대상 파일 옆에 `*.test.ts`, `workers/collector/`는 `test/*.test.ts`
+  - API 모듈(`src/apis/`): `kebab-case`로 쓰고 역할 접미사는 그대로 둡니다 (`*.server.ts`, `client.ts`, `*.query.ts`, `parse.ts`, `types.ts`).
+  - 테스트: `src/`에서는 대상 파일 옆에 `*.test.ts`를, `workers/collector/`에서는 `test/*.test.ts`를 둡니다.
+  - 코드 안에서 쓰는 컴포넌트, 훅, 타입 이름(`MainSearchBar`, `useGeolocation`)은 그대로 둡니다.
+  - Next.js 특수 파일(`page.tsx`, `layout.tsx`, `manifest.ts`)은 정해진 이름을 그대로 씁니다.
+  - 기존 파일 이름은 별도 PR에서 바꿉니다.
 
 API와 React Query:
 
-- 외부·백엔드 API 코드는 `src/apis/` 아래 도메인별 폴더에 둡니다(`daejeon/`, `seoul/`, `tago/`, `kakao/`, `live/`, `favorites/`, `margins/`, `push/`, `firebase/`).
+- 외부 API와 백엔드 API 코드는 `src/apis/` 아래 도메인별 폴더(`daejeon/`, `seoul/`, `tago/`, `kakao/`, `live/`, `favorites/`, `margins/`, `push/`, `firebase/`)에 둡니다.
 - 서버 전용 코드(`*.server.ts`)는 파일 맨 위에 `import "server-only";`를 둡니다.
-- 브라우저에서 호출하는 코드는 `client.ts`, React Query 훅은 `src/apis/queries/use*.query.ts`에 둡니다.
-- Worker와 공유하는 파서·타입·헬퍼(`daejeon/parse.ts`, `seoul/parse.ts`, `http.ts`, `errors.ts` 등)는 `server-only` 없이 분리합니다.
+- 브라우저에서 호출하는 코드는 `client.ts`에 둡니다.
+- React Query 훅은 `src/apis/queries/use*.query.ts`에 둡니다.
+- Worker와 공유하는 파서, 타입, 헬퍼(`daejeon/parse.ts`, `seoul/parse.ts`, `http.ts`, `errors.ts` 등)는 `server-only`를 넣지 않은 파일로 분리합니다.
 - API 테스트용 mock 응답은 `src/apis/__fixtures__/`에 둡니다.
 
 작성:
 
-- `export default`는 Next.js App Router 진입점(`src/app/layout.tsx`, `src/app/manifest.ts`, `src/app/page.tsx`, `src/app/routes/page.tsx`, `src/app/routes/[id]/page.tsx`)과 Cloudflare Worker 진입점(`workers/collector/src/index.ts`)에서만 씁니다.
-- 객체 형태는 `interface`로 선언합니다. 유니온(`"stop" | "transfer"` 등), 인터섹션, mapped·conditional type, 원시·튜플 별칭처럼 `type` 기능이 필요할 때만 `type`을 씁니다. 객체 형태를 확장할 때는 인터섹션(`&`)보다 `interface ... extends`를 씁니다. 출처: [TypeScript Handbook - Differences Between Type Aliases and Interfaces](https://www.typescriptlang.org/docs/handbook/2/everyday-types.html#differences-between-type-aliases-and-interfaces) ("use interface until you need to use features from type").
-- `class` 대신 함수를 씁니다. 플랫폼이 `class`를 요구하는 경우만 예외로 둡니다: `Error` 하위 클래스(`ApiError`, `FavoritesError`, `PushError`, `LiveFetchError`, `AuthError` 같은 커스텀 에러)와 Cloudflare `DurableObject` 하위 클래스(`AlertMonitor`, `StopMonitor`). 기존 `D1Sink`는 별도 PR에서 함수로 바꿉니다.
-- `"use client"`는 상태, 이펙트, 이벤트 핸들러, 브라우저 API를 쓰는 컴포넌트 파일 맨 위, `import` 위에만 둡니다. 클라이언트 컴포넌트가 import한 파일은 자동으로 클라이언트 코드에 포함되므로 훅과 유틸에는 붙이지 않습니다. 클라이언트 번들을 작게 유지하려고 layout이나 page 전체가 아니라 상호작용이 있는 작은 컴포넌트에 붙입니다. 출처: Next.js 문서 `node_modules/next/dist/docs/01-app/01-getting-started/05-server-and-client-components.md`. 현재 `"use client"`가 붙어 있는 훅은 안전하다고 확인되면 별도 PR에서 정리합니다.
+- `export default`는 아래 진입점 파일에서만 씁니다.
+  - Next.js App Router: `src/app/layout.tsx`, `src/app/manifest.ts`, `src/app/page.tsx`, `src/app/routes/page.tsx`, `src/app/routes/[id]/page.tsx`
+  - Cloudflare Worker: `workers/collector/src/index.ts`
+- 객체 형태는 `interface`로 선언합니다.
+  - `type`은 유니온(`"stop" | "transfer"` 등), 인터섹션, mapped type, conditional type, 원시 타입이나 튜플의 별칭처럼 `type` 기능이 필요할 때만 씁니다.
+  - 객체 형태를 확장할 때는 인터섹션(`&`)보다 `interface ... extends`를 씁니다.
+  - 출처: [TypeScript Handbook - Differences Between Type Aliases and Interfaces](https://www.typescriptlang.org/docs/handbook/2/everyday-types.html#differences-between-type-aliases-and-interfaces) ("use interface until you need to use features from type")
+- `class` 대신 함수를 씁니다. 플랫폼이 `class`를 요구하는 아래 두 경우만 예외입니다.
+  - `Error` 하위 클래스: `ApiError`, `FavoritesError`, `PushError`, `LiveFetchError`, `AuthError` 같은 커스텀 에러
+  - Cloudflare `DurableObject` 하위 클래스: `AlertMonitor`, `StopMonitor`
+- 아직 `class`로 남아 있는 `D1Sink`는 별도 PR에서 함수로 바꿉니다.
+- `"use client"`는 상태, 이펙트, 이벤트 핸들러, 브라우저 API를 쓰는 컴포넌트 파일에만 붙입니다. 위치는 파일 맨 위, `import`보다 위입니다.
+  - 훅과 유틸에는 붙이지 않습니다. 클라이언트 컴포넌트가 import한 파일은 자동으로 클라이언트 코드에 포함되기 때문입니다.
+  - layout이나 page 전체에 붙이지 않고, 상호작용이 있는 작은 컴포넌트에 붙여 클라이언트 번들을 작게 유지합니다.
+  - 출처: Next.js 문서 `node_modules/next/dist/docs/01-app/01-getting-started/05-server-and-client-components.md`
+  - 현재 `"use client"`가 붙어 있는 훅은 안전하다고 확인되면 별도 PR에서 정리합니다.
 - 주석은 한국어로, 코드만 보고는 알 수 없는 "왜"를 적습니다.

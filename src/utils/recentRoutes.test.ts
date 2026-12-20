@@ -11,10 +11,16 @@ import {
 } from "@/utils/recentRoutes";
 import type { RoutePair } from "@/utils/routeQuery";
 
-function pair(n: number, names: [string, string] = [`출발 ${n}`, `도착 ${n}`]): RoutePair {
+function pair(
+  n: number,
+  names: [string, string] = [`출발 ${n}`, `도착 ${n}`],
+): RoutePair {
   return {
     origin: { name: names[0], position: { lat: 36.3 + n / 1000, lng: 127.3 } },
-    destination: { name: names[1], position: { lat: 36.4, lng: 127.4 + n / 1000 } },
+    destination: {
+      name: names[1],
+      position: { lat: 36.4, lng: 127.4 + n / 1000 },
+    },
   };
 }
 
@@ -32,7 +38,8 @@ function fakeStorage(): Storage {
   };
 }
 
-const names = (list: RecentRoute[]) => list.map((r) => `${r.origin.name}>${r.destination.name}`);
+const names = (list: RecentRoute[]) =>
+  list.map((r) => `${r.origin.name}>${r.destination.name}`);
 
 describe("addRecentRoute", () => {
   it("puts the newest pair on top", () => {
@@ -41,20 +48,31 @@ describe("addRecentRoute", () => {
   });
 
   it("moves an existing pair to the top instead of duplicating it, keeping the newest names", () => {
-    let list = [pair(1), pair(2), pair(3)].reduce<RecentRoute[]>((acc, p) => addRecentRoute(acc, p), []);
+    let list = [pair(1), pair(2), pair(3)].reduce<RecentRoute[]>(
+      (acc, p) => addRecentRoute(acc, p),
+      [],
+    );
     list = addRecentRoute(list, pair(1, ["새 출발", "새 도착"]));
-    expect(names(list)).toEqual(["새 출발>새 도착", "출발 3>도착 3", "출발 2>도착 2"]);
+    expect(names(list)).toEqual([
+      "새 출발>새 도착",
+      "출발 3>도착 3",
+      "출발 2>도착 2",
+    ]);
   });
 
   it("treats the reversed direction as a different pair", () => {
     const p = pair(1);
-    const list = addRecentRoute(addRecentRoute([], p), { origin: p.destination, destination: p.origin });
+    const list = addRecentRoute(addRecentRoute([], p), {
+      origin: p.destination,
+      destination: p.origin,
+    });
     expect(list).toHaveLength(2);
   });
 
   it(`keeps at most ${RECENT_ROUTES_LIMIT}`, () => {
     let list: RecentRoute[] = [];
-    for (let i = 0; i < RECENT_ROUTES_LIMIT + 3; i++) list = addRecentRoute(list, pair(i));
+    for (let i = 0; i < RECENT_ROUTES_LIMIT + 3; i++)
+      list = addRecentRoute(list, pair(i));
     expect(list).toHaveLength(RECENT_ROUTES_LIMIT);
     expect(list[0].id).toBe(recentRouteId(pair(RECENT_ROUTES_LIMIT + 2)));
   });
@@ -63,7 +81,9 @@ describe("addRecentRoute", () => {
 describe("removeRecentRoute", () => {
   it("removes only the matching pair", () => {
     const list = addRecentRoute(addRecentRoute([], pair(1)), pair(2));
-    expect(names(removeRecentRoute(list, recentRouteId(pair(2))))).toEqual(["출발 1>도착 1"]);
+    expect(names(removeRecentRoute(list, recentRouteId(pair(2))))).toEqual([
+      "출발 1>도착 1",
+    ]);
   });
 });
 
@@ -79,8 +99,14 @@ describe("parseRecentRoutes", () => {
     const raw = JSON.stringify([
       good,
       { origin: good.origin },
-      { origin: { name: "x", position: { lat: 999, lng: 0 } }, destination: good.destination },
-      { origin: { name: 1, position: good.origin.position }, destination: good.destination },
+      {
+        origin: { name: "x", position: { lat: 999, lng: 0 } },
+        destination: good.destination,
+      },
+      {
+        origin: { name: 1, position: good.origin.position },
+        destination: good.destination,
+      },
       "text",
     ]);
     expect(names(parseRecentRoutes(raw))).toEqual(["출발 1>도착 1"]);

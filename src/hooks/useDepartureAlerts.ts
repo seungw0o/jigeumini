@@ -36,7 +36,8 @@ function readEnv(): PushEnv {
 const subscribeNoop = () => () => {};
 const serverEnv = (): PushEnv => "unknown";
 
-export const ALERT_OFF_FAILED_MESSAGE = "알림을 끄지 못했어요. 다시 시도해 주세요";
+export const ALERT_OFF_FAILED_MESSAGE =
+  "알림을 끄지 못했어요. 다시 시도해 주세요";
 
 /** 워커의 대기 중 알림. 경로 화면과 홈의 알림 목록이 같은 캐시를 쓴다 */
 export function usePendingAlerts() {
@@ -57,10 +58,12 @@ export function usePendingAlerts() {
   useEffect(() => {
     if (!("serviceWorker" in navigator)) return;
     const onMessage = (event: MessageEvent) => {
-      if (event.data?.type === "alert-acked") void queryClient.invalidateQueries({ queryKey: ["alerts"] });
+      if (event.data?.type === "alert-acked")
+        void queryClient.invalidateQueries({ queryKey: ["alerts"] });
     };
     navigator.serviceWorker.addEventListener("message", onMessage);
-    return () => navigator.serviceWorker.removeEventListener("message", onMessage);
+    return () =>
+      navigator.serviceWorker.removeEventListener("message", onMessage);
   }, [queryClient]);
 
   function updateCache(update: (alerts: Alert[]) => Alert[]) {
@@ -73,7 +76,15 @@ export function usePendingAlerts() {
     updateCache((alerts) => alerts.filter((a) => a.id !== alert.id));
   }
 
-  return { env, usesPush, user, query, updateCache, remove, authStatus: auth.status };
+  return {
+    env,
+    usesPush,
+    user,
+    query,
+    updateCache,
+    remove,
+    authStatus: auth.status,
+  };
 }
 
 interface DepartureAlerts {
@@ -86,7 +97,10 @@ interface DepartureAlerts {
 }
 
 /** 경로 목록·상세가 같이 쓰는 출발 알림 상태. pairQuery는 routePairQuery(pair) 결과 */
-export function useDepartureAlerts(pairQuery: string, plan: RoutePlan | undefined): DepartureAlerts {
+export function useDepartureAlerts(
+  pairQuery: string,
+  plan: RoutePlan | undefined,
+): DepartureAlerts {
   const { env, user, query, updateCache, remove } = usePendingAlerts();
 
   // 누른 직후 결과가 나올 때까지의 상태
@@ -115,8 +129,14 @@ export function useDepartureAlerts(pairQuery: string, plan: RoutePlan | undefine
     if (!planned || !user) throw new Error("route plan or user unavailable");
     const subscription = await ensureSubscription();
     await putSubscription(user, subscription);
-    const alert = await createAlert(user, alertRequestBody(routeId, pairQuery, planned));
-    updateCache((alerts) => [...alerts.filter((a) => a.id !== alert.id), alert]);
+    const alert = await createAlert(
+      user,
+      alertRequestBody(routeId, pairQuery, planned),
+    );
+    updateCache((alerts) => [
+      ...alerts.filter((a) => a.id !== alert.id),
+      alert,
+    ]);
   }
 
   async function turnOff(routeId: string) {
@@ -130,14 +150,24 @@ export function useDepartureAlerts(pairQuery: string, plan: RoutePlan | undefine
       setInstallHintFor(routeId);
       return;
     }
-    if (next === "denied" || next === "unavailable" || busy.current.has(routeId)) return;
+    if (
+      next === "denied" ||
+      next === "unavailable" ||
+      busy.current.has(routeId)
+    )
+      return;
     busy.current.add(routeId);
     setOverride(routeId, next);
     (next === "on" ? turnOn(routeId) : turnOff(routeId))
       .catch((error: unknown) => {
-        console.error("departure alert failed:", error instanceof Error ? error.message : error);
+        console.error(
+          "departure alert failed:",
+          error instanceof Error ? error.message : error,
+        );
         // 권한 거부는 던지지 않고 "차단됨" 상태로 보여 준다
-        showToast(next === "on" ? alertErrorMessage(error) : ALERT_OFF_FAILED_MESSAGE);
+        showToast(
+          next === "on" ? alertErrorMessage(error) : ALERT_OFF_FAILED_MESSAGE,
+        );
       })
       .finally(() => {
         busy.current.delete(routeId);
@@ -147,7 +177,10 @@ export function useDepartureAlerts(pairQuery: string, plan: RoutePlan | undefine
 
   return {
     stateOf: (routeId) =>
-      unavailable ? "unavailable" : (overrides[routeId] ?? (denied ? "denied" : byRoute[routeId] ? "on" : "idle")),
+      unavailable
+        ? "unavailable"
+        : (overrides[routeId] ??
+          (denied ? "denied" : byRoute[routeId] ? "on" : "idle")),
     toggle,
     denied,
     unavailable,

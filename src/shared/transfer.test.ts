@@ -1,11 +1,19 @@
 import { describe, expect, test } from "vitest";
-import type { MarginBucket, MarginsResponse, StopMargin } from "@/apis/margins/types";
+import type {
+  MarginBucket,
+  MarginsResponse,
+  StopMargin,
+} from "@/apis/margins/types";
 import { catchChance } from "./transfer";
 
 const RAMP = [0.5, 0.4, 0.3, 0.2, 0.15, 0.1, 0.08, 0.06, 0.04, 0.02, 0.01];
 const FLAT = (v: number) => Array.from({ length: 11 }, () => v);
 
-const bucket = (leadMin: MarginBucket["leadMin"], n: number, earlyRate: number[]): MarginBucket => ({
+const bucket = (
+  leadMin: MarginBucket["leadMin"],
+  n: number,
+  earlyRate: number[],
+): MarginBucket => ({
   leadMin,
   n,
   p10Sec: -30,
@@ -28,7 +36,13 @@ const margins = (...stops: StopMargin[]): MarginsResponse => ({
 });
 
 const ask = (over: Partial<Parameters<typeof catchChance>[0]> = {}) =>
-  catchChance({ nodeId: "S1", slackSec: 0, leadSec: 360, margins: margins(stop()), ...over });
+  catchChance({
+    nodeId: "S1",
+    slackSec: 0,
+    leadSec: 360,
+    margins: margins(stop()),
+    ...over,
+  });
 
 describe("catchChance interpolation", () => {
   test("slack 0 and 30 read the measured points directly", () => {
@@ -53,9 +67,21 @@ describe("catchChance interpolation", () => {
 
 describe("catchChance lead bucket selection", () => {
   const perLead = stop({
-    byLead: [bucket(3, 50, FLAT(0.1)), bucket(5, 50, FLAT(0.2)), bucket(10, 50, FLAT(0.3)), bucket(15, 50, FLAT(0.4)), bucket(20, 50, FLAT(0.5))],
+    byLead: [
+      bucket(3, 50, FLAT(0.1)),
+      bucket(5, 50, FLAT(0.2)),
+      bucket(10, 50, FLAT(0.3)),
+      bucket(15, 50, FLAT(0.4)),
+      bucket(20, 50, FLAT(0.5)),
+    ],
   });
-  const at = (leadSec: number) => catchChance({ nodeId: "S1", slackSec: 0, leadSec, margins: margins(perLead) });
+  const at = (leadSec: number) =>
+    catchChance({
+      nodeId: "S1",
+      slackSec: 0,
+      leadSec,
+      margins: margins(perLead),
+    });
 
   test("600 s (10 min) picks the 10 bucket", () => {
     expect(at(600)).toBeCloseTo(1 - 0.3);
@@ -73,19 +99,30 @@ describe("catchChance lead bucket selection", () => {
 describe("catchChance summary fallback", () => {
   test("thin bucket (n < 30) falls back to the stop summary when stop n >= 100", () => {
     const thin = margins(stop({ byLead: [bucket(10, 29, FLAT(0.3))] }));
-    expect(catchChance({ nodeId: "S1", slackSec: 0, leadSec: 600, margins: thin })).toBeCloseTo(1 - 0.5);
+    expect(
+      catchChance({ nodeId: "S1", slackSec: 0, leadSec: 600, margins: thin }),
+    ).toBeCloseTo(1 - 0.5);
   });
 
   test("missing bucket falls back to the stop summary", () => {
     const missing = margins(stop({ byLead: [bucket(3, 50, FLAT(0.1))] }));
-    expect(catchChance({ nodeId: "S1", slackSec: 0, leadSec: 600, margins: missing })).toBeCloseTo(1 - 0.5);
+    expect(
+      catchChance({
+        nodeId: "S1",
+        slackSec: 0,
+        leadSec: 600,
+        margins: missing,
+      }),
+    ).toBeCloseTo(1 - 0.5);
   });
 });
 
 describe("catchChance insufficient data", () => {
   test("thin bucket and thin stop (n < 100) is undefined", () => {
     const thin = margins(stop({ n: 99, byLead: [bucket(10, 29, FLAT(0.3))] }));
-    expect(catchChance({ nodeId: "S1", slackSec: 0, leadSec: 600, margins: thin })).toBeUndefined();
+    expect(
+      catchChance({ nodeId: "S1", slackSec: 0, leadSec: 600, margins: thin }),
+    ).toBeUndefined();
   });
 
   test("margins undefined is undefined", () => {

@@ -23,27 +23,41 @@ async function acknowledge(ack) {
     const res = await fetch(ack.url, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ uid: ack.uid, token: ack.token, endpoint: subscription?.endpoint ?? null }),
+      body: JSON.stringify({
+        uid: ack.uid,
+        token: ack.token,
+        endpoint: subscription?.endpoint ?? null,
+      }),
     });
     if (!res.ok) throw new Error(`ack ${res.status}`);
     const result = await res.json();
-    if (result.subscriptionRemoved && subscription) await subscription.unsubscribe();
-    const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+    if (result.subscriptionRemoved && subscription)
+      await subscription.unsubscribe();
+    const windows = await self.clients.matchAll({
+      type: "window",
+      includeUncontrolled: true,
+    });
     for (const w of windows) w.postMessage({ type: "alert-acked" });
   } catch (error) {
-    console.error("alert ack failed:", error instanceof Error ? error.message : error);
+    console.error(
+      "alert ack failed:",
+      error instanceof Error ? error.message : error,
+    );
   }
 }
 
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
-  const url = new URL(event.notification.data?.url ?? "/", self.location.origin).href;
+  const url = new URL(event.notification.data?.url ?? "/", self.location.origin)
+    .href;
   event.waitUntil(
     Promise.all([
-      self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((windows) => {
-        const open = windows.find((w) => w.url === url);
-        return open ? open.focus() : self.clients.openWindow(url);
-      }),
+      self.clients
+        .matchAll({ type: "window", includeUncontrolled: true })
+        .then((windows) => {
+          const open = windows.find((w) => w.url === url);
+          return open ? open.focus() : self.clients.openWindow(url);
+        }),
       acknowledge(event.notification.data?.ack),
     ]),
   );

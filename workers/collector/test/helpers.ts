@@ -23,4 +23,5 @@ export function serviceResult(...items: ItemSpec[]): string {
   return `<?xml version="1.0"?><ServiceResult><msgHeader><headerCd>0</headerCd></msgHeader><msgBody>${items.map(itemXml).join("")}</msgBody></ServiceResult>`;
 }
 
-export const arrivalsOf = (...items: ItemSpec[]) => parseArrivals(serviceResult(...items));
+export const arrivalsOf = (...items: ItemSpec[]) =>
+  parseArrivals(serviceResult(...items));

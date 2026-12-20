@@ -13,13 +13,20 @@ const bus = (etaSeconds: number): DaejeonArrival => ({
   plateNo: null,
   lastStopNodeId: null,
   runType: null,
-  state: { kind: "approaching", phase: "minutesAway", etaSeconds, stopsAway: 3 },
+  state: {
+    kind: "approaching",
+    phase: "minutesAway",
+    etaSeconds,
+    stopsAway: 3,
+  },
   infoAt: null,
 });
 
 function setup() {
   let now = 1_000_000;
-  const load = vi.fn<(stopId: string) => Promise<DaejeonArrival[]>>(async () => [bus(300)]);
+  const load = vi.fn<(stopId: string) => Promise<DaejeonArrival[]>>(
+    async () => [bus(300)],
+  );
   const cache = createArrivalsCache({ ttlMs: 25_000, load, now: () => now });
   return { cache, load, advance: (ms: number) => (now += ms) };
 }
@@ -47,7 +54,11 @@ describe("createArrivalsCache", () => {
     await cache.get("02004");
     advance(25_000);
     await cache.get("02005");
-    expect(load.mock.calls.map(([id]) => id)).toEqual(["02005", "02004", "02005"]);
+    expect(load.mock.calls.map(([id]) => id)).toEqual([
+      "02005",
+      "02004",
+      "02005",
+    ]);
   });
 
   test("a failed load is not cached", async () => {

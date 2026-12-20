@@ -16,22 +16,39 @@ interface Entry {
   result: Promise<{ fetchedAt: number; arrivals: DaejeonArrival[] }>;
 }
 
-function ageArrivals(arrivals: DaejeonArrival[], ageMs: number): DaejeonArrival[] {
+function ageArrivals(
+  arrivals: DaejeonArrival[],
+  ageMs: number,
+): DaejeonArrival[] {
   const ageS = Math.floor(ageMs / 1000);
   if (ageS <= 0) return arrivals;
   return arrivals.map((arrival) =>
     arrival.state.kind === "approaching"
-      ? { ...arrival, state: { ...arrival.state, etaSeconds: Math.max(0, arrival.state.etaSeconds - ageS) } }
+      ? {
+          ...arrival,
+          state: {
+            ...arrival.state,
+            etaSeconds: Math.max(0, arrival.state.etaSeconds - ageS),
+          },
+        }
       : arrival,
   );
 }
 
-export function createArrivalsCache({ ttlMs, load, now = Date.now, maxEntries = 500 }: ArrivalsCacheOptions) {
+export function createArrivalsCache({
+  ttlMs,
+  load,
+  now = Date.now,
+  maxEntries = 500,
+}: ArrivalsCacheOptions) {
   const entries = new Map<string, Entry>();
 
   function start(stopId: string): Entry {
     if (entries.size >= maxEntries) entries.clear();
-    const result = load(stopId).then((arrivals) => ({ fetchedAt: now(), arrivals }));
+    const result = load(stopId).then((arrivals) => ({
+      fetchedAt: now(),
+      arrivals,
+    }));
     const entry: Entry = { startedAt: now(), result };
     entries.set(stopId, entry);
     result.catch(() => {
@@ -43,7 +60,8 @@ export function createArrivalsCache({ ttlMs, load, now = Date.now, maxEntries = 
   return {
     async get(stopId: string): Promise<DaejeonArrival[]> {
       const cached = entries.get(stopId);
-      const entry = cached && now() - cached.startedAt < ttlMs ? cached : start(stopId);
+      const entry =
+        cached && now() - cached.startedAt < ttlMs ? cached : start(stopId);
       const { fetchedAt, arrivals } = await entry.result;
       return ageArrivals(arrivals, now() - fetchedAt);
     },

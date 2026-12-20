@@ -22,9 +22,18 @@ export function buildRibbon(route: TransitRoute, now: string): Ribbon {
 
   const segments: RibbonSegment[] = [];
   const marks: RibbonMark[] = [{ kind: "now", time: now, offset: 0 }];
-  const push = (from: number, to: number, seg: Omit<RibbonSegment, "start" | "end" | "minutes">) => {
+  const push = (
+    from: number,
+    to: number,
+    seg: Omit<RibbonSegment, "start" | "end" | "minutes">,
+  ) => {
     if (to <= from) return;
-    segments.push({ ...seg, start: clockAt(from), end: clockAt(to), minutes: to - from });
+    segments.push({
+      ...seg,
+      start: clockAt(from),
+      end: clockAt(to),
+      minutes: to - from,
+    });
   };
 
   const leave = Math.max(0, offsetOf(route.leaveAt));
@@ -40,11 +49,19 @@ export function buildRibbon(route: TransitRoute, now: string): Ribbon {
       continue;
     }
     const board = offsetOf(leg.boardAt);
-    push(t, board, { kind: seenBus ? "transfer" : "stop", stopName: leg.boardStop.name });
+    push(t, board, {
+      kind: seenBus ? "transfer" : "stop",
+      stopName: leg.boardStop.name,
+    });
     const from = Math.max(t, board);
     const to = Math.max(from, offsetOf(leg.alightAt));
     push(from, to, { kind: "bus", routeNo: leg.routeNo, busType: leg.busType });
-    marks.push({ kind: "board", time: clockAt(from), offset: from, routeNo: leg.routeNo });
+    marks.push({
+      kind: "board",
+      time: clockAt(from),
+      offset: from,
+      routeNo: leg.routeNo,
+    });
     seenBus = true;
     t = to;
   }

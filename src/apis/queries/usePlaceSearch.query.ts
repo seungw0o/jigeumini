@@ -18,7 +18,9 @@ export function usePlaceSearch(
     return () => clearTimeout(id);
   }, [trimmed]);
 
-  const near = options?.near ? { lat: round3(options.near.lat), lng: round3(options.near.lng) } : null;
+  const near = options?.near
+    ? { lat: round3(options.near.lat), lng: round3(options.near.lng) }
+    : null;
   const result = useQuery({
     queryKey: ["places", debounced, near],
     queryFn: ({ signal }) => {

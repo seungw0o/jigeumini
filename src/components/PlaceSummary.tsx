@@ -18,22 +18,32 @@ export function PlaceSummary({
   onToggleFavorite?: (p: Place) => void;
 }) {
   return (
-    <section aria-labelledby={`place-${place.id}-name`} className="px-gutter pt-3 pb-5">
+    <section
+      aria-labelledby={`place-${place.id}-name`}
+      className="px-gutter pt-3 pb-5"
+    >
       <div className="flex items-start gap-2">
         <div className="min-w-0 flex-1 pt-1">
-          <h2 id={`place-${place.id}-name`} className="truncate text-md font-bold text-fg">
+          <h2
+            id={`place-${place.id}-name`}
+            className="truncate text-md font-bold text-fg"
+          >
             {place.name}
           </h2>
           <p className="mt-0.5 truncate text-xs text-fg-muted tabular">
             {place.category}
             {place.distanceM !== undefined && (
               <>
-                <span aria-hidden="true" className="px-1.5 text-fg-subtle">·</span>
+                <span aria-hidden="true" className="px-1.5 text-fg-subtle">
+                  ·
+                </span>
                 {formatDistance(place.distanceM)}
               </>
             )}
           </p>
-          <p className="mt-0.5 truncate text-xs text-fg-muted">{place.address}</p>
+          <p className="mt-0.5 truncate text-xs text-fg-muted">
+            {place.address}
+          </p>
         </div>
         <div className="-mr-2 flex shrink-0 items-center">
           <button

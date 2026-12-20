@@ -1,4 +1,8 @@
-import type { LeadBucketMin, MarginBucket, MarginsResponse } from "../apis/margins/types";
+import type {
+  LeadBucketMin,
+  MarginBucket,
+  MarginsResponse,
+} from "../apis/margins/types";
 import { DEPARTURE_MARGIN_MIN } from "./departure";
 
 export const MARGIN_MIN_GATE_N = 100;
@@ -28,8 +32,11 @@ export function pickMarginMinutes(
   if (!stop || stop.n < MARGIN_MIN_GATE_N) return DEPARTURE_MARGIN_MIN;
 
   const lead = pickLead(walkBeforeSec / 60);
-  const bucket: MarginBucket | undefined = stop.byLead.find((b) => b.leadMin === lead);
-  const p10Sec = bucket && bucket.n >= MARGIN_BUCKET_MIN_N ? bucket.p10Sec : stop.p10Sec;
+  const bucket: MarginBucket | undefined = stop.byLead.find(
+    (b) => b.leadMin === lead,
+  );
+  const p10Sec =
+    bucket && bucket.n >= MARGIN_BUCKET_MIN_N ? bucket.p10Sec : stop.p10Sec;
 
   const raw = Math.ceil(Math.max(0, -p10Sec) / 60);
   return Math.min(MARGIN_CLAMP_MAX, Math.max(MARGIN_CLAMP_MIN, raw));

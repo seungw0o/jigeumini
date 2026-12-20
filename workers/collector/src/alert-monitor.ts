@@ -8,7 +8,12 @@ import { fetchBoardArrivals } from "./arrivals";
 import type { Env } from "./env";
 import { departureOf, type Departure } from "./leave-by";
 import { stopMargins } from "./margins";
-import { FAILURE_PUSH_TTL_SEC, sendToUser, vapidKeysOf, type PushPayload } from "./push";
+import {
+  FAILURE_PUSH_TTL_SEC,
+  sendToUser,
+  vapidKeysOf,
+  type PushPayload,
+} from "./push";
 
 /** /margins 응답 캐시(10분)와 같은 주기로만 여유 통계를 다시 읽는다 */
 const MARGINS_TTL_MS = 10 * 60_000;
@@ -31,7 +36,10 @@ export function alertPayload(
   departure: Departure,
   ack?: PushPayload["ack"],
 ): PushPayload {
-  const when = departure.busInMinutes === null ? `${departure.boardAt} 도착` : `${departure.busInMinutes}분 뒤`;
+  const when =
+    departure.busInMinutes === null
+      ? `${departure.boardAt} 도착`
+      : `${departure.busInMinutes}분 뒤`;
   return {
     title: "지금 나가세요",
     body: `지금 나가면 ${departure.routeNo}번 탈 수 있어요 · ${departure.boardStopName} ${when}`,
@@ -58,10 +66,17 @@ export function failurePayload(
     expired: `알림을 켠 지 ${MAX_LIFETIME_MS / 3_600_000}시간이 지나 ${routeNo}번 출발 알림을 끝냈어요. 필요하면 다시 켜 주세요.`,
   };
   const body = BODY[reason];
-  return { title: "출발 알림을 보내지 못했어요", body, tag: `alert-failed-${alertId}`, url: routeDetailUrl(routeId, pairQuery) };
+  return {
+    title: "출발 알림을 보내지 못했어요",
+    body,
+    tag: `alert-failed-${alertId}`,
+    url: routeDetailUrl(routeId, pairQuery),
+  };
 }
 
-export function alertScheduler(ns: DurableObjectNamespace<AlertMonitor>): AlertScheduler {
+export function alertScheduler(
+  ns: DurableObjectNamespace<AlertMonitor>,
+): AlertScheduler {
   const stub = (id: string) => ns.get(ns.idFromName(id));
   return {
     schedule: (id, ackBase) => stub(id).schedule(id, ackBase),
@@ -83,7 +98,9 @@ export class AlertMonitor extends DurableObject<Env> {
 
   private async margins(now: number): Promise<MarginsResponse | undefined> {
     const storage = this.ctx.storage;
-    const cached = await storage.get<{ at: number; value: MarginsResponse }>("margins");
+    const cached = await storage.get<{ at: number; value: MarginsResponse }>(
+      "margins",
+    );
     if (cached && now - cached.at < MARGINS_TTL_MS) return cached.value;
     try {
       const value = await stopMargins(this.env.DB, now);
@@ -91,31 +108,68 @@ export class AlertMonitor extends DurableObject<Env> {
       return value;
     } catch (error) {
       // 화면도 /margins를 못 받으면 기본 여유를 쓴다
-      console.error("alert margins failed:", error instanceof Error ? error.message : String(error));
+      console.error(
+        "alert margins failed:",
+        error instanceof Error ? error.message : String(error),
+      );
       return cached?.value;
     }
   }
 
   /** 대기 중이던 알림을 끝낸다. 이번 호출이 끝냈으면 true (이미 끝난 알림이면 false) */
-  private async finish(alertId: string, status: "sent" | "failed", reason: string | null, now: number, leaveByMs?: number): Promise<boolean> {
+  private async finish(
+    alertId: string,
+    status: "sent" | "failed",
+    reason: string | null,
+    now: number,
+    leaveByMs?: number,
+  ): Promise<boolean> {
     const at = new Date(now).toISOString();
     const result = await this.env.DB.prepare(
       "UPDATE alerts SET status = ?, fail_reason = ?, sent_at = ?, leave_by_at = COALESCE(?, leave_by_at), updated_at = ? WHERE id = ? AND status = 'pending'",
     )
-      .bind(status, reason, status === "sent" ? at : null, leaveByMs === undefined ? null : new Date(leaveByMs).toISOString(), at, alertId)
+      .bind(
+        status,
+        reason,
+        status === "sent" ? at : null,
+        leaveByMs === undefined ? null : new Date(leaveByMs).toISOString(),
+        at,
+        alertId,
+      )
       .run();
     await this.ctx.storage.deleteAll();
     return result.meta.changes > 0;
   }
 
   /** 실패 알림 푸시. 실패해도 기록만 하고 상태는 원래 실패 이유로 둔다 */
-  private async notifyFailure(alertId: string, row: PendingRow, reason: "no_bus" | "expired" | "api_error"): Promise<void> {
+  private async notifyFailure(
+    alertId: string,
+    row: PendingRow,
+    reason: "no_bus" | "expired" | "api_error",
+  ): Promise<void> {
     try {
-      const payload = failurePayload(alertId, row.route_id, row.pair_query, row.route_no, reason);
-      const result = await sendToUser(this.env.DB, row.uid, payload, vapidKeysOf(this.env), fetch, { ttlSec: FAILURE_PUSH_TTL_SEC });
+      const payload = failurePayload(
+        alertId,
+        row.route_id,
+        row.pair_query,
+        row.route_no,
+        reason,
+      );
+      const result = await sendToUser(
+        this.env.DB,
+        row.uid,
+        payload,
+        vapidKeysOf(this.env),
+        fetch,
+        { ttlSec: FAILURE_PUSH_TTL_SEC },
+      );
       console.log("alert fail push", alertId, reason, JSON.stringify(result));
     } catch (error) {
-      console.error("alert fail push failed", alertId, error instanceof Error ? error.message : String(error));
+      console.error(
+        "alert fail push failed",
+        alertId,
+        error instanceof Error ? error.message : String(error),
+      );
     }
   }
 
@@ -139,18 +193,34 @@ export class AlertMonitor extends DurableObject<Env> {
     try {
       const serviceKey = this.env.DATA_GO_KR_KEY?.trim();
       if (!serviceKey) throw new Error("DATA_GO_KR_KEY secret is not set");
-      const arrivals = await fetchBoardArrivals(serviceKey, row.board_node_id).catch((error: unknown) => {
+      const arrivals = await fetchBoardArrivals(
+        serviceKey,
+        row.board_node_id,
+      ).catch((error: unknown) => {
         apiFailed = true;
         throw error;
       });
       const plan = JSON.parse(row.plan_json) as PlannedRoute;
-      departure = departureOf(plan, arrivals, { fetchedAtMs: now, nowMs: now }, await this.margins(now));
+      departure = departureOf(
+        plan,
+        arrivals,
+        { fetchedAtMs: now, nowMs: now },
+        await this.margins(now),
+      );
     } catch (error) {
-      console.error("alert recompute failed", alertId, error instanceof Error ? error.message : String(error));
+      console.error(
+        "alert recompute failed",
+        alertId,
+        error instanceof Error ? error.message : String(error),
+      );
     }
 
-    const misses = departure ? 0 : ((await storage.get<number>("misses")) ?? 0) + 1;
-    const apiMisses = departure ? 0 : ((await storage.get<number>("apiMisses")) ?? 0) + (apiFailed ? 1 : 0);
+    const misses = departure
+      ? 0
+      : ((await storage.get<number>("misses")) ?? 0) + 1;
+    const apiMisses = departure
+      ? 0
+      : ((await storage.get<number>("apiMisses")) ?? 0) + (apiFailed ? 1 : 0);
     const decision = decideAlert({
       nowMs: now,
       createdAtMs: Date.parse(row.created_at),
@@ -162,19 +232,30 @@ export class AlertMonitor extends DurableObject<Env> {
       "alert",
       alertId,
       decision.kind,
-      departure ? `leaveAt=${departure.leaveAt} notifyAt=${new Date(notifyAtOf(departure.leaveByMs)).toISOString()}` : `misses=${misses}`,
-      decision.kind === "wait" ? `next=${new Date(decision.atMs).toISOString()}` : "",
+      departure
+        ? `leaveAt=${departure.leaveAt} notifyAt=${new Date(notifyAtOf(departure.leaveByMs)).toISOString()}`
+        : `misses=${misses}`,
+      decision.kind === "wait"
+        ? `next=${new Date(decision.atMs).toISOString()}`
+        : "",
     );
 
     if (decision.kind === "fail") {
       // 상태를 먼저 바꾸고 이번 호출이 끝낸 경우에만 보낸다: 두 번 깨어나도 푸시는 한 번
-      if (await this.finish(alertId, "failed", decision.reason, now)) await this.notifyFailure(alertId, row, decision.reason);
+      if (await this.finish(alertId, "failed", decision.reason, now))
+        await this.notifyFailure(alertId, row, decision.reason);
       return;
     }
     if (decision.kind === "wait") {
       if (departure) {
-        await this.env.DB.prepare("UPDATE alerts SET leave_by_at = ?, updated_at = ? WHERE id = ? AND status = 'pending'")
-          .bind(new Date(departure.leaveByMs).toISOString(), new Date(now).toISOString(), alertId)
+        await this.env.DB.prepare(
+          "UPDATE alerts SET leave_by_at = ?, updated_at = ? WHERE id = ? AND status = 'pending'",
+        )
+          .bind(
+            new Date(departure.leaveByMs).toISOString(),
+            new Date(now).toISOString(),
+            alertId,
+          )
           .run();
       }
       await storage.put({ misses, apiMisses });
@@ -182,17 +263,39 @@ export class AlertMonitor extends DurableObject<Env> {
       return;
     }
 
-    if (departure === null) throw new Error("send decision without a departure");
+    if (departure === null)
+      throw new Error("send decision without a departure");
     // 이 변경 전에 예약된 알림은 ackBase가 없어 확인 없이 보낸다
     const ackBase = await storage.get<string>("ackBase");
     const secret = this.env.VAPID_PRIVATE_KEY;
     const ack =
       ackBase && secret
-        ? { url: `${ackBase}/alerts/${alertId}/ack`, uid: row.uid, token: await ackToken(secret, alertId, row.uid) }
+        ? {
+            url: `${ackBase}/alerts/${alertId}/ack`,
+            uid: row.uid,
+            token: await ackToken(secret, alertId, row.uid),
+          }
         : undefined;
-    const payload = alertPayload(alertId, row.route_id, row.pair_query, departure, ack);
-    const result = await sendToUser(this.env.DB, row.uid, payload, vapidKeysOf(this.env));
+    const payload = alertPayload(
+      alertId,
+      row.route_id,
+      row.pair_query,
+      departure,
+      ack,
+    );
+    const result = await sendToUser(
+      this.env.DB,
+      row.uid,
+      payload,
+      vapidKeysOf(this.env),
+    );
     console.log("alert push", alertId, JSON.stringify(result));
-    await this.finish(alertId, result.sent > 0 ? "sent" : "failed", result.sent > 0 ? null : "push", now, departure.leaveByMs);
+    await this.finish(
+      alertId,
+      result.sent > 0 ? "sent" : "failed",
+      result.sent > 0 ? null : "push",
+      now,
+      departure.leaveByMs,
+    );
   }
 }

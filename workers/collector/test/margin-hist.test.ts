@@ -1,13 +1,24 @@
 import { describe, expect, it } from "vitest";
 import { nearestRank } from "../src/db";
 import { kstIso } from "../src/kst";
-import { binIndex, emptyHist, addToHist, foldNewErrors, HIST_LENGTH, histPercentile, parseHist } from "../src/margin-hist";
+import {
+  binIndex,
+  emptyHist,
+  addToHist,
+  foldNewErrors,
+  HIST_LENGTH,
+  histPercentile,
+  parseHist,
+} from "../src/margin-hist";
 import { createTestD1 } from "./d1-sqlite";
 
 type DB = ReturnType<typeof createTestD1>;
 import { T0 } from "./helpers";
 
-async function seed(db: DB, rows: { node?: string; lead: number; err: number }[]) {
+async function seed(
+  db: DB,
+  rows: { node?: string; lead: number; err: number }[],
+) {
   for (const r of rows) {
     await db
       .prepare(
@@ -19,7 +30,12 @@ async function seed(db: DB, rows: { node?: string; lead: number; err: number }[]
 }
 
 const histRow = (db: DB, node: string, lead: number) =>
-  db.prepare("SELECT n, bins FROM margin_hist WHERE node_id = ? AND lead_bucket_min = ?").bind(node, lead).first<{ n: number; bins: string }>();
+  db
+    .prepare(
+      "SELECT n, bins FROM margin_hist WHERE node_id = ? AND lead_bucket_min = ?",
+    )
+    .bind(node, lead)
+    .first<{ n: number; bins: string }>();
 
 describe("bins", () => {
   it("puts boundaries in the right bin, overflow at both ends", () => {
@@ -47,7 +63,9 @@ describe("bins", () => {
 
   it("parseHist rejects a wrong length or negative counts", () => {
     expect(() => parseHist("[1,2]")).toThrow("bad bins");
-    expect(() => parseHist(JSON.stringify(emptyHist().map((_, i) => (i === 3 ? -1 : 0))))).toThrow("bad bins");
+    expect(() =>
+      parseHist(JSON.stringify(emptyHist().map((_, i) => (i === 3 ? -1 : 0)))),
+    ).toThrow("bad bins");
     expect(parseHist(JSON.stringify(emptyHist()))).toHaveLength(HIST_LENGTH);
   });
 });
@@ -60,14 +78,29 @@ describe("foldNewErrors", () => {
       { lead: 5, err: 10 },
       { lead: 3, err: -5 },
     ]);
-    expect(await foldNewErrors(db, T0)).toEqual({ fromId: 0, toId: 3, rows: 3, keys: 2 });
+    expect(await foldNewErrors(db, T0)).toEqual({
+      fromId: 0,
+      toId: 3,
+      rows: 3,
+      keys: 2,
+    });
 
     await seed(db, [
       { lead: 5, err: -90 },
       { node: "8002452", lead: 10, err: 0 },
     ]);
-    expect(await foldNewErrors(db, T0)).toEqual({ fromId: 3, toId: 5, rows: 2, keys: 2 });
-    expect(await foldNewErrors(db, T0)).toEqual({ fromId: 5, toId: 5, rows: 0, keys: 0 });
+    expect(await foldNewErrors(db, T0)).toEqual({
+      fromId: 3,
+      toId: 5,
+      rows: 2,
+      keys: 2,
+    });
+    expect(await foldNewErrors(db, T0)).toEqual({
+      fromId: 5,
+      toId: 5,
+      rows: 0,
+      keys: 0,
+    });
 
     const lead5 = await histRow(db, "8001318", 5);
     expect(lead5?.n).toBe(3);

@@ -20,8 +20,12 @@ export function isTight(route: Pick<TransitRoute, "leaveInMinutes">): boolean {
   return route.leaveInMinutes < 1;
 }
 
-export function leaveLabel(route: Pick<TransitRoute, "leaveInMinutes">): string {
-  return isTight(route) ? "빠듯해요, 지금 바로 출발" : `${route.leaveInMinutes}분 안에 출발`;
+export function leaveLabel(
+  route: Pick<TransitRoute, "leaveInMinutes">,
+): string {
+  return isTight(route)
+    ? "빠듯해요, 지금 바로 출발"
+    : `${route.leaveInMinutes}분 안에 출발`;
 }
 
 /** 실시간 도착 정보로 대기까지 계산한 경로인지. 아니면 leaveAt은 의미가 없고 시간은 이동 시간만이다 */
@@ -30,15 +34,20 @@ export function isLiveTimed(route: Pick<TransitRoute, "realtime">): boolean {
   return state === "live" || state === "partial";
 }
 
-export function totalLabel(route: Pick<TransitRoute, "totalMinutes" | "realtime">): string {
-  if (!isLiveTimed(route)) return `이동 약 ${formatDuration(route.totalMinutes)}`;
+export function totalLabel(
+  route: Pick<TransitRoute, "totalMinutes" | "realtime">,
+): string {
+  if (!isLiveTimed(route))
+    return `이동 약 ${formatDuration(route.totalMinutes)}`;
   return route.realtime === "partial"
     ? `약 ${formatDuration(route.totalMinutes)} 이상`
     : `약 ${formatDuration(route.totalMinutes)}`;
 }
 
 /** LeaveBadge 자리에 대신 보여 줄 짧은 상태. 대기까지 계산한 경로면 null */
-export function realtimeBadgeLabel(route: Pick<TransitRoute, "realtime">): string | null {
+export function realtimeBadgeLabel(
+  route: Pick<TransitRoute, "realtime">,
+): string | null {
   switch (route.realtime) {
     case "loading":
       return "실시간 확인 중";
@@ -52,7 +61,9 @@ export function realtimeBadgeLabel(route: Pick<TransitRoute, "realtime">): strin
 }
 
 /** 경로 카드와 상세에 한 줄로 붙이는 설명. 실시간 경로면 null */
-export function realtimeNote(route: Pick<TransitRoute, "realtime">): string | null {
+export function realtimeNote(
+  route: Pick<TransitRoute, "realtime">,
+): string | null {
   switch (route.realtime) {
     case "unavailable":
       return "실시간 정보를 못 받았어요. 기다리는 시간 없이 이동 시간만 계산했어요";
@@ -65,7 +76,8 @@ export function realtimeNote(route: Pick<TransitRoute, "realtime">): string | nu
   }
 }
 
-export const ESTIMATE_NOTE = "실시간 정보 기준 예상이에요, 교통 상황에 따라 달라질 수 있어요";
+export const ESTIMATE_NOTE =
+  "실시간 정보 기준 예상이에요, 교통 상황에 따라 달라질 수 있어요";
 
 export function transferLabel(count: number): string {
   return count > 0 ? `환승 ${count}회` : "환승 없음";
@@ -121,6 +133,8 @@ export function busColor(busType: BusType, region: Region | null): BusColor {
 }
 
 /** 버스 구간의 지역은 승차 정류장 좌표로 정한다 */
-export function legBusColor(leg: Pick<BusLeg, "busType" | "boardStop">): BusColor {
+export function legBusColor(
+  leg: Pick<BusLeg, "busType" | "boardStop">,
+): BusColor {
   return busColor(leg.busType, regionOf(leg.boardStop.position));
 }

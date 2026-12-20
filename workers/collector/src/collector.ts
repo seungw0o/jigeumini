@@ -7,7 +7,11 @@ import { trackArrivals, type DetectedArrival, type Tracks } from "./tracker";
 export const POLL_INTERVAL_MS = 60 * 1000;
 
 /** 이 에러면 다음 날 Cron까지 루프를 멈춘다 (계속 불러도 한도만 깎인다) */
-const STOPPING_CODES = new Set(["QUOTA_EXCEEDED", "SERVICE_KEY_INVALID", "MISSING_KEY"]);
+const STOPPING_CODES = new Set([
+  "QUOTA_EXCEEDED",
+  "SERVICE_KEY_INVALID",
+  "MISSING_KEY",
+]);
 
 export interface ArrivalRow {
   nodeId: string;
@@ -15,7 +19,13 @@ export interface ArrivalRow {
   plateNo: string;
   arrivedAt: string;
   inferred: boolean;
-  errors: { leadBucketMin: number; predictedAt: string; errorSec: number; hourKst: number; weekday: number }[];
+  errors: {
+    leadBucketMin: number;
+    predictedAt: string;
+    errorSec: number;
+    hourKst: number;
+    weekday: number;
+  }[];
 }
 
 export interface CollectorErrorRow {
@@ -47,7 +57,8 @@ export interface TickResult {
 
 export async function runTick(input: TickInput): Promise<TickResult> {
   const { nodeId, now, sink } = input;
-  if (!isCollecting(now)) return { tracks: {}, nextAlarmAt: null, stopReason: "OUTSIDE_WINDOW" };
+  if (!isCollecting(now))
+    return { tracks: {}, nextAlarmAt: null, stopReason: "OUTSIDE_WINDOW" };
 
   let arrivals: DaejeonArrival[];
   try {
@@ -56,12 +67,19 @@ export async function runTick(input: TickInput): Promise<TickResult> {
     const code = isApiError(error) ? error.code : "UNEXPECTED";
     const message = error instanceof Error ? error.message : String(error);
     await sink.logError({ nodeId, at: kstIso(now), code, message });
-    if (STOPPING_CODES.has(code)) return { tracks: input.tracks, nextAlarmAt: null, stopReason: code };
-    return { tracks: input.tracks, nextAlarmAt: now + POLL_INTERVAL_MS, stopReason: null };
+    if (STOPPING_CODES.has(code))
+      return { tracks: input.tracks, nextAlarmAt: null, stopReason: code };
+    return {
+      tracks: input.tracks,
+      nextAlarmAt: now + POLL_INTERVAL_MS,
+      stopReason: null,
+    };
   }
 
   const { tracks, detected } = trackArrivals(input.tracks, arrivals, now);
-  await sink.save({ arrivals: detected.map((arrival) => toArrivalRow(nodeId, arrival)) });
+  await sink.save({
+    arrivals: detected.map((arrival) => toArrivalRow(nodeId, arrival)),
+  });
   return { tracks, nextAlarmAt: now + POLL_INTERVAL_MS, stopReason: null };
 }
 
@@ -72,15 +90,17 @@ function toArrivalRow(nodeId: string, arrival: DetectedArrival): ArrivalRow {
     plateNo: arrival.plateNo,
     arrivedAt: kstIso(arrival.arrivedAt),
     inferred: arrival.inferred,
-    errors: computeErrors(arrival.arrivedAt, arrival.predictions).map((error) => {
-      const { hour, weekday } = kstParts(error.predictedAt);
-      return {
-        leadBucketMin: error.leadBucketMin,
-        predictedAt: kstIso(error.predictedAt),
-        errorSec: error.errorSec,
-        hourKst: hour,
-        weekday,
-      };
-    }),
+    errors: computeErrors(arrival.arrivedAt, arrival.predictions).map(
+      (error) => {
+        const { hour, weekday } = kstParts(error.predictedAt);
+        return {
+          leadBucketMin: error.leadBucketMin,
+          predictedAt: kstIso(error.predictedAt),
+          errorSec: error.errorSec,
+          hourKst: hour,
+          weekday,
+        };
+      },
+    ),
   };
 }

@@ -1,8 +1,20 @@
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
-import { fixture, restoreAll, stubFetch, useTestKeys } from "../__fixtures__/fetch-stub";
-import { getArrivalsByArs, getArrivalsByStopId, getBusPositions } from "./daejeon.server";
+import {
+  fixture,
+  restoreAll,
+  stubFetch,
+  useTestKeys,
+} from "../__fixtures__/fetch-stub";
+import {
+  getArrivalsByArs,
+  getArrivalsByStopId,
+  getBusPositions,
+} from "./daejeon.server";
 
-const xml = (body: string) => ({ body, contentType: "application/xml;charset=UTF-8" });
+const xml = (body: string) => ({
+  body,
+  contentType: "application/xml;charset=UTF-8",
+});
 
 function serviceResult(items: string, headerCd = "0") {
   return `<?xml version="1.0"?><ServiceResult><msgHeader><headerCd>${headerCd}</headerCd><headerMsg>msg</headerMsg></msgHeader><msgBody>${items}</msgBody></ServiceResult>`;
@@ -20,7 +32,14 @@ describe("getArrivalsByStopId (live fixture: 대덕대학교 8001318, 2026-10-22
     expect(calls[0].url.pathname).toBe("/6300000/arrive/getArrInfoByStopID");
     expect(calls[0].url.searchParams.get("BusStopID")).toBe("8001318");
     expect(calls[0].url.searchParams.get("serviceKey")).toBe("test-data-key");
-    expect(arrivals.map((arrival) => arrival.routeNo)).toEqual(["1", "912", "604", "708", "318", "121"]);
+    expect(arrivals.map((arrival) => arrival.routeNo)).toEqual([
+      "1",
+      "912",
+      "604",
+      "708",
+      "318",
+      "121",
+    ]);
 
     const bus912 = arrivals.find((arrival) => arrival.routeNo === "912");
     expect(bus912).toMatchObject({
@@ -30,21 +49,33 @@ describe("getArrivalsByStopId (live fixture: 대덕대학교 8001318, 2026-10-22
       arsId: "43420",
       stopName: "대덕대학교",
       runType: "normal",
-      state: { kind: "approaching", phase: "minutesAway", etaSeconds: 160, stopsAway: 3 },
+      state: {
+        kind: "approaching",
+        phase: "minutesAway",
+        etaSeconds: 160,
+        stopsAway: 3,
+      },
     });
-    expect(arrivals[0]).toMatchObject({ routeType: "village", infoAt: "2026-10-22T14:47:42+09:00" });
+    expect(arrivals[0]).toMatchObject({
+      routeType: "village",
+      infoAt: "2026-10-22T14:47:42+09:00",
+    });
   });
 
   test("MSG_TP 07 reads EXTIME_SEC as the depot departure HHMM, not seconds", async () => {
     stubFetch(() => xml(fixture("daejeon-arrivals-stopid.xml")));
     const arrivals = await getArrivalsByStopId("8001318");
 
-    expect(arrivals.find((arrival) => arrival.routeNo === "318")).toMatchObject({
-      routeCd: "30300062",
-      runType: null,
-      state: { kind: "waitingAtDepot", scheduledDeparture: "14:57" },
-    });
-    expect(arrivals.find((arrival) => arrival.routeNo === "121")?.state).toEqual({
+    expect(arrivals.find((arrival) => arrival.routeNo === "318")).toMatchObject(
+      {
+        routeCd: "30300062",
+        runType: null,
+        state: { kind: "waitingAtDepot", scheduledDeparture: "14:57" },
+      },
+    );
+    expect(
+      arrivals.find((arrival) => arrival.routeNo === "121")?.state,
+    ).toEqual({
       kind: "waitingAtDepot",
       scheduledDeparture: "15:11",
     });
@@ -67,8 +98,17 @@ describe("getArrivalsByStopId (live fixture: 대덕대학교 8001318, 2026-10-22
   });
 
   test("unknown MSG_TP is kept as unknown instead of dropped", async () => {
-    stubFetch(() => xml(serviceResult("<itemList><ROUTE_NO>1</ROUTE_NO><MSG_TP>09</MSG_TP></itemList>")));
-    expect((await getArrivalsByStopId("8001318"))[0].state).toEqual({ kind: "unknown", msgType: "09" });
+    stubFetch(() =>
+      xml(
+        serviceResult(
+          "<itemList><ROUTE_NO>1</ROUTE_NO><MSG_TP>09</MSG_TP></itemList>",
+        ),
+      ),
+    );
+    expect((await getArrivalsByStopId("8001318"))[0].state).toEqual({
+      kind: "unknown",
+      msgType: "09",
+    });
   });
 
   test("headerCd 4 (결과 없음, live fixture) is an empty list, not an error", async () => {
@@ -78,9 +118,14 @@ describe("getArrivalsByStopId (live fixture: 대덕대학교 8001318, 2026-10-22
 
   test("other headerCd values are SERVICE_ERROR, a missing header is PARSE", async () => {
     stubFetch(() => xml(serviceResult("", "9")));
-    await expect(getArrivalsByStopId("8001318")).rejects.toMatchObject({ code: "SERVICE_ERROR", source: "daejeon" });
+    await expect(getArrivalsByStopId("8001318")).rejects.toMatchObject({
+      code: "SERVICE_ERROR",
+      source: "daejeon",
+    });
     stubFetch(() => xml("<html>maintenance</html>"));
-    await expect(getArrivalsByStopId("8001318")).rejects.toMatchObject({ code: "PARSE" });
+    await expect(getArrivalsByStopId("8001318")).rejects.toMatchObject({
+      code: "PARSE",
+    });
   });
 });
 

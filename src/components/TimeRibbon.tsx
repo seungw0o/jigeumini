@@ -13,8 +13,22 @@ const ARRIVE_FADE_PX = 14;
 
 /** nominal: 라벨이 들어갈지 판단하는 기준 폭(px). 390px 폰에서 경로 카드 본문 / 상세 패널 본문 폭 */
 const VARIANT = {
-  compact: { nominal: 326, bar: "h-6", text: "text-2xs leading-none", textPx: 11, bus: "text-2xs leading-none", busPx: 11 },
-  full: { nominal: 358, bar: "h-7", text: "text-xs leading-none", textPx: 12, bus: "text-xs leading-none", busPx: 13 },
+  compact: {
+    nominal: 326,
+    bar: "h-6",
+    text: "text-2xs leading-none",
+    textPx: 11,
+    bus: "text-2xs leading-none",
+    busPx: 11,
+  },
+  full: {
+    nominal: 358,
+    bar: "h-7",
+    text: "text-xs leading-none",
+    textPx: 12,
+    bus: "text-xs leading-none",
+    busPx: 13,
+  },
 } as const;
 
 const HATCH =
@@ -37,7 +51,11 @@ function toPct(offset: number, total: number): number {
 }
 
 /** leaveIn: 배지와 같은 route.leaveInMinutes. 빠듯하면(1 미만) 출발 전 구간에 숫자를 적지 않는다 */
-function innerLabelCandidates(seg: RibbonSegment, variant: Variant, leaveIn: number | null): string[] {
+function innerLabelCandidates(
+  seg: RibbonSegment,
+  variant: Variant,
+  leaveIn: number | null,
+): string[] {
   const m = `${seg.minutes}분`;
   switch (seg.kind) {
     case "before":
@@ -50,7 +68,9 @@ function innerLabelCandidates(seg: RibbonSegment, variant: Variant, leaveIn: num
       return variant === "full" ? [`환승 대기 ${m}`, `환승 ${m}`, m] : [m];
     case "bus":
       // 구간 폭이 모자라면 탑승 시간부터 줄이고, 마지막엔 번호만 남긴다
-      return seg.routeNo ? [`${seg.routeNo} · ${m}`, `${seg.routeNo} ${m}`, seg.routeNo] : [m];
+      return seg.routeNo
+        ? [`${seg.routeNo} · ${m}`, `${seg.routeNo} ${m}`, seg.routeNo]
+        : [m];
   }
 }
 
@@ -79,13 +99,18 @@ function Segment({
   leaveIn: number | null;
   region: Region | null;
 }) {
-  const colors = seg.kind === "bus" && seg.busType ? busColor(seg.busType, region) : null;
+  const colors =
+    seg.kind === "bus" && seg.busType ? busColor(seg.busType, region) : null;
   const size = VARIANT[variant];
   const isBus = seg.kind === "bus";
   const fontPx = isBus ? size.busPx : size.textPx;
-  const widthPx = (seg.minutes / total) * size.nominal - (isLast ? ARRIVE_FADE_PX * 2 : 1);
+  const widthPx =
+    (seg.minutes / total) * size.nominal - (isLast ? ARRIVE_FADE_PX * 2 : 1);
   const label = innerLabelCandidates(seg, variant, leaveIn).find(
-    (text) => estimateWidth(text, fontPx, isBus || seg.kind === "before") + INNER_PADDING <= widthPx,
+    (text) =>
+      estimateWidth(text, fontPx, isBus || seg.kind === "before") +
+        INNER_PADDING <=
+      widthPx,
   );
   const widthPct = toPct(seg.minutes, total);
 
@@ -119,13 +144,21 @@ interface Placement {
 }
 
 /** 우선순위 순서로 받은 라벨을 겹치지 않게 배치. 자리가 없으면 버린다. 양 끝은 컨테이너 안으로 붙인다 */
-function placeLabels(specs: LabelSpec[], nominal: number): Map<string, Placement> {
+function placeLabels(
+  specs: LabelSpec[],
+  nominal: number,
+): Map<string, Placement> {
   const taken: Array<[number, number]> = [];
   const placed = new Map<string, Placement>();
   for (const spec of specs) {
     const x = (spec.pct / 100) * nominal;
     for (const anchor of spec.anchors) {
-      let left = anchor === "start" ? x : anchor === "center" ? x - spec.width / 2 : x - spec.width;
+      let left =
+        anchor === "start"
+          ? x
+          : anchor === "center"
+            ? x - spec.width / 2
+            : x - spec.width;
       let placement: Placement;
       if (left <= 0) {
         left = 0;
@@ -138,10 +171,14 @@ function placeLabels(specs: LabelSpec[], nominal: number): Map<string, Placement
       } else if (anchor === "end") {
         placement = { className: "", style: { right: `${100 - spec.pct}%` } };
       } else {
-        placement = { className: "-translate-x-1/2", style: { left: `${spec.pct}%` } };
+        placement = {
+          className: "-translate-x-1/2",
+          style: { left: `${spec.pct}%` },
+        };
       }
       const right = left + spec.width;
-      if (taken.some(([l, r]) => left < r + LABEL_GAP && right + LABEL_GAP > l)) continue;
+      if (taken.some(([l, r]) => left < r + LABEL_GAP && right + LABEL_GAP > l))
+        continue;
       taken.push([left, right]);
       placed.set(spec.key, placement);
       break;
@@ -154,19 +191,43 @@ function markKey(mark: RibbonMark, index: number): string {
   return `${mark.kind}-${index}`;
 }
 
-function PlacedLabel({ placement, className, children }: { placement: Placement; className: string; children: ReactNode }) {
+function PlacedLabel({
+  placement,
+  className,
+  children,
+}: {
+  placement: Placement;
+  className: string;
+  children: ReactNode;
+}) {
   return (
-    <span className={`absolute whitespace-nowrap ${placement.className} ${className}`} style={placement.style}>
+    <span
+      className={`absolute whitespace-nowrap ${placement.className} ${className}`}
+      style={placement.style}
+    >
       {children}
     </span>
   );
 }
 
-function CompactTimes({ marks, total, nominal }: { marks: RibbonMark[]; total: number; nominal: number }) {
+function CompactTimes({
+  marks,
+  total,
+  nominal,
+}: {
+  marks: RibbonMark[];
+  total: number;
+  nominal: number;
+}) {
   const now = marks.find((m) => m.kind === "now");
   const leave = marks.find((m) => m.kind === "leave");
   const arrive = marks.find((m) => m.kind === "arrive");
-  const items: Array<{ mark: RibbonMark; text: string; anchors: Anchor[]; node: ReactNode }> = [];
+  const items: Array<{
+    mark: RibbonMark;
+    text: string;
+    anchors: Anchor[];
+    node: ReactNode;
+  }> = [];
   if (arrive) {
     const time = formatShortClock(arrive.time);
     items.push({
@@ -175,7 +236,8 @@ function CompactTimes({ marks, total, nominal }: { marks: RibbonMark[]; total: n
       anchors: ["end"],
       node: (
         <>
-          <span className="text-fg-muted">약</span> <span className="font-semibold text-fg">{time}</span>{" "}
+          <span className="text-fg-muted">약</span>{" "}
+          <span className="font-semibold text-fg">{time}</span>{" "}
           <span className="text-fg-muted">도착</span>
         </>
       ),
@@ -209,7 +271,8 @@ function CompactTimes({ marks, total, nominal }: { marks: RibbonMark[]; total: n
       anchors: ["start"],
       node: (
         <>
-          <span className="text-fg-muted">지금</span> <span className="text-fg-secondary">{time}</span>
+          <span className="text-fg-muted">지금</span>{" "}
+          <span className="text-fg-secondary">{time}</span>
         </>
       ),
     });
@@ -230,7 +293,11 @@ function CompactTimes({ marks, total, nominal }: { marks: RibbonMark[]; total: n
       {items.map((item) => {
         const placement = placed.get(item.mark.kind);
         return placement ? (
-          <PlacedLabel key={item.mark.kind} placement={placement} className="top-0">
+          <PlacedLabel
+            key={item.mark.kind}
+            placement={placement}
+            className="top-0"
+          >
             {item.node}
           </PlacedLabel>
         ) : null;
@@ -251,11 +318,16 @@ function Caption({ mark }: { mark: RibbonMark }) {
     case "now":
       return <span className="text-fg-muted">지금</span>;
     case "leave":
-      return <span className="font-semibold text-brand-ink">{mark.offset === 0 ? "지금 출발" : "출발"}</span>;
+      return (
+        <span className="font-semibold text-brand-ink">
+          {mark.offset === 0 ? "지금 출발" : "출발"}
+        </span>
+      );
     case "board":
       return (
         <>
-          <span className="font-bold text-fg-secondary">{mark.routeNo}</span> <span className="text-fg-muted">탑승</span>
+          <span className="font-bold text-fg-secondary">{mark.routeNo}</span>{" "}
+          <span className="text-fg-muted">탑승</span>
         </>
       );
     case "arrive":
@@ -265,7 +337,12 @@ function Caption({ mark }: { mark: RibbonMark }) {
 
 function captionText(mark: RibbonMark): string {
   const leave = mark.offset === 0 ? "지금 출발" : "출발";
-  return { now: "지금", leave, board: `${mark.routeNo} 탑승`, arrive: "도착 예상" }[mark.kind];
+  return {
+    now: "지금",
+    leave,
+    board: `${mark.routeNo} 탑승`,
+    arrive: "도착 예상",
+  }[mark.kind];
 }
 
 function fullTimeText(mark: RibbonMark): string {
@@ -286,9 +363,15 @@ function layoutFullLabels(marks: RibbonMark[], total: number, nominal: number) {
   let boardIndex = 0;
   const entries = marks.map((mark, i) => {
     const key = markKey(mark, i);
-    const priority = fullPriority(mark, mark.kind === "board" ? boardIndex++ : 0);
+    const priority = fullPriority(
+      mark,
+      mark.kind === "board" ? boardIndex++ : 0,
+    );
     const time = fullTimeText(mark);
-    const width = Math.max(estimateWidth(captionText(mark), 11, true), estimateWidth(time, 12, true));
+    const width = Math.max(
+      estimateWidth(captionText(mark), 11, true),
+      estimateWidth(time, 12, true),
+    );
     return { key, mark, priority, time, width };
   });
   const placed = placeLabels(
@@ -306,8 +389,14 @@ function layoutFullLabels(marks: RibbonMark[], total: number, nominal: number) {
 }
 
 function Tick({ pct }: { pct: number }) {
-  const style = pct <= 0 ? { left: 0 } : pct >= 100 ? { right: 0 } : { left: `${pct}%` };
-  return <span className={`absolute top-0 h-1 w-px bg-fg-subtle ${pct > 0 && pct < 100 ? "-translate-x-1/2" : ""}`} style={style} />;
+  const style =
+    pct <= 0 ? { left: 0 } : pct >= 100 ? { right: 0 } : { left: `${pct}%` };
+  return (
+    <span
+      className={`absolute top-0 h-1 w-px bg-fg-subtle ${pct > 0 && pct < 100 ? "-translate-x-1/2" : ""}`}
+      style={style}
+    />
+  );
 }
 
 function describe(seg: RibbonSegment, leaveIn: number | null): string {
@@ -340,7 +429,9 @@ export function TimeRibbon({
 }) {
   const built = buildRibbon(route, now);
   const timed = isLiveTimed(route);
-  const ribbon = timed ? built : { ...built, marks: built.marks.filter((m) => m.kind !== "leave") };
+  const ribbon = timed
+    ? built
+    : { ...built, marks: built.marks.filter((m) => m.kind !== "leave") };
   const total = ribbon.totalMinutes;
   const size = VARIANT[variant];
 
@@ -351,7 +442,10 @@ export function TimeRibbon({
     return { seg, start };
   });
 
-  const full = variant === "full" ? layoutFullLabels(ribbon.marks, total, size.nominal) : null;
+  const full =
+    variant === "full"
+      ? layoutFullLabels(ribbon.marks, total, size.nominal)
+      : null;
   const hasBefore = ribbon.segments[0]?.kind === "before";
   const leaveIn = isTight(route) ? null : route.leaveInMinutes;
   const firstBus = route.legs.find((leg) => leg.kind === "bus");
@@ -365,7 +459,11 @@ export function TimeRibbon({
             {full.entries.map((e) => {
               const placement = full.placed.get(e.key);
               return placement ? (
-                <PlacedLabel key={e.key} placement={placement} className="top-0">
+                <PlacedLabel
+                  key={e.key}
+                  placement={placement}
+                  className="top-0"
+                >
                   <Caption mark={e.mark} />
                 </PlacedLabel>
               ) : null;
@@ -407,14 +505,22 @@ export function TimeRibbon({
             {full.entries.map((e) => {
               const placement = full.placed.get(e.key);
               return placement ? (
-                <PlacedLabel key={e.key} placement={placement} className={`top-1.5 ${TIME_TONE[e.mark.kind]}`}>
+                <PlacedLabel
+                  key={e.key}
+                  placement={placement}
+                  className={`top-1.5 ${TIME_TONE[e.mark.kind]}`}
+                >
                   {e.time}
                 </PlacedLabel>
               ) : null;
             })}
           </div>
         ) : (
-          <CompactTimes marks={ribbon.marks} total={total} nominal={size.nominal} />
+          <CompactTimes
+            marks={ribbon.marks}
+            total={total}
+            nominal={size.nominal}
+          />
         )}
       </div>
 

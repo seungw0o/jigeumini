@@ -30,17 +30,38 @@ interface DecisionInput {
   apiMisses?: number;
 }
 
-export const notifyAtOf = (leaveByMs: number) => leaveByMs - NOTIFY_BEFORE_MIN * MIN_MS;
+export const notifyAtOf = (leaveByMs: number) =>
+  leaveByMs - NOTIFY_BEFORE_MIN * MIN_MS;
 
-export function decideAlert({ nowMs, createdAtMs, leaveByMs, misses, apiMisses = 0 }: DecisionInput): AlertDecision {
-  if (nowMs - createdAtMs > MAX_LIFETIME_MS) return { kind: "fail", reason: "expired" };
+export function decideAlert({
+  nowMs,
+  createdAtMs,
+  leaveByMs,
+  misses,
+  apiMisses = 0,
+}: DecisionInput): AlertDecision {
+  if (nowMs - createdAtMs > MAX_LIFETIME_MS)
+    return { kind: "fail", reason: "expired" };
   if (leaveByMs === null) {
-    if (misses < MAX_MISSES) return { kind: "wait", atMs: nowMs + NEAR_POLL_MS };
-    return { kind: "fail", reason: apiMisses >= misses ? "api_error" : "no_bus" };
+    if (misses < MAX_MISSES)
+      return { kind: "wait", atMs: nowMs + NEAR_POLL_MS };
+    return {
+      kind: "fail",
+      reason: apiMisses >= misses ? "api_error" : "no_bus",
+    };
   }
   const notifyAt = notifyAtOf(leaveByMs);
   if (nowMs >= notifyAt) return { kind: "send" };
   const remaining = notifyAt - nowMs;
-  if (remaining <= NEAR_WINDOW_MS) return { kind: "wait", atMs: Math.min(nowMs + NEAR_POLL_MS, notifyAt) };
-  return { kind: "wait", atMs: nowMs + Math.max(NEAR_POLL_MS, Math.min(remaining - NEAR_WINDOW_MS, FAR_POLL_MAX_MS)) };
+  if (remaining <= NEAR_WINDOW_MS)
+    return { kind: "wait", atMs: Math.min(nowMs + NEAR_POLL_MS, notifyAt) };
+  return {
+    kind: "wait",
+    atMs:
+      nowMs +
+      Math.max(
+        NEAR_POLL_MS,
+        Math.min(remaining - NEAR_WINDOW_MS, FAR_POLL_MAX_MS),
+      ),
+  };
 }

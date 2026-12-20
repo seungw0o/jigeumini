@@ -1,4 +1,9 @@
-import type { LiveError, RouteEnd, RoutePlan, StopArrivals } from "@/apis/live/types";
+import type {
+  LiveError,
+  RouteEnd,
+  RoutePlan,
+  StopArrivals,
+} from "@/apis/live/types";
 import { useNow } from "@/hooks/useNow";
 import { estimateRoutes, kstClock } from "@/shared/estimate";
 import type { FailFlag, RoutePair } from "@/utils/routeQuery";
@@ -29,7 +34,8 @@ function nodeIdsOf(plan: RoutePlan | undefined): string[] {
   const ids = new Set<string>();
   for (const route of plan.routes) {
     for (const leg of route.legs) {
-      if (leg.kind === "bus" && leg.board.nodeId !== null) ids.add(leg.board.nodeId);
+      if (leg.kind === "bus" && leg.board.nodeId !== null)
+        ids.add(leg.board.nodeId);
     }
   }
   return [...ids];
@@ -58,10 +64,20 @@ export function useLiveRoutes(
     if (arrivals) record = arrivals.stops;
     else if (nodeIds.length === 0) record = {};
     else if (arrivalsFailed) {
-      const error: LiveError = { code: "NETWORK", message: "실시간 도착 정보를 불러오지 못했어요" };
-      record = Object.fromEntries(nodeIds.map((id) => [id, { ok: false, error }]));
+      const error: LiveError = {
+        code: "NETWORK",
+        message: "실시간 도착 정보를 불러오지 못했어요",
+      };
+      record = Object.fromEntries(
+        nodeIds.map((id) => [id, { ok: false, error }]),
+      );
     }
-    return estimateRoutes(plan.routes, record, { fetchedAtMs: dataUpdatedAt || nowMs, nowMs }, margins);
+    return estimateRoutes(
+      plan.routes,
+      record,
+      { fetchedAtMs: dataUpdatedAt || nowMs, nowMs },
+      margins,
+    );
   }, [plan, arrivals, arrivalsFailed, nodeIds, dataUpdatedAt, nowMs, margins]);
 
   let status: LiveRoutesResult["status"] = "ready";
@@ -74,7 +90,9 @@ export function useLiveRoutes(
   const planFailed = planQuery.isError;
   return {
     status,
-    error: planQuery.error ? { code: planQuery.error.code, message: planQuery.error.message } : null,
+    error: planQuery.error
+      ? { code: planQuery.error.code, message: planQuery.error.message }
+      : null,
     origin: plan?.origin ?? pair?.origin ?? null,
     destination: plan?.destination ?? pair?.destination ?? null,
     plan,

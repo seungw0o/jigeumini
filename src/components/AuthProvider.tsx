@@ -1,7 +1,17 @@
 "use client";
 
-import { onAuthStateChanged, signInAnonymously, type User } from "firebase/auth";
-import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import {
+  onAuthStateChanged,
+  signInAnonymously,
+  type User,
+} from "firebase/auth";
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useState,
+  type ReactNode,
+} from "react";
 import { getFirebaseAuth } from "@/apis/firebase/client";
 
 type AuthState =
@@ -13,7 +23,10 @@ const AuthContext = createContext<AuthState>({ status: "loading", user: null });
 
 // 첫 방문부터 익명 계정으로 uid를 확보한다 (구글 로그인은 나중에 linkWithCredential로 같은 uid에 연결)
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [state, setState] = useState<AuthState>({ status: "loading", user: null });
+  const [state, setState] = useState<AuthState>({
+    status: "loading",
+    user: null,
+  });
 
   useEffect(() => {
     const auth = getFirebaseAuth();

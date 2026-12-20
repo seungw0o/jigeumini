@@ -1,4 +1,8 @@
-import { buildPushPayload, type PushSubscription, type VapidKeys } from "@block65/webcrypto-web-push";
+import {
+  buildPushPayload,
+  type PushSubscription,
+  type VapidKeys,
+} from "@block65/webcrypto-web-push";
 
 /** public/sw.js의 push 핸들러가 읽는 모양 */
 export interface PushPayload {
@@ -23,8 +27,16 @@ export const FAILURE_PUSH_TTL_SEC = 30 * 60;
 
 type SubscriptionRow = { endpoint: string; p256dh: string; auth: string };
 
-export function vapidKeysOf(env: { VAPID_PUBLIC_KEY?: string; VAPID_PRIVATE_KEY?: string; VAPID_SUBJECT?: string }): VapidKeys {
-  return { subject: env.VAPID_SUBJECT, publicKey: env.VAPID_PUBLIC_KEY, privateKey: env.VAPID_PRIVATE_KEY };
+export function vapidKeysOf(env: {
+  VAPID_PUBLIC_KEY?: string;
+  VAPID_PRIVATE_KEY?: string;
+  VAPID_SUBJECT?: string;
+}): VapidKeys {
+  return {
+    subject: env.VAPID_SUBJECT,
+    publicKey: env.VAPID_PUBLIC_KEY,
+    privateKey: env.VAPID_PRIVATE_KEY,
+  };
 }
 
 /** uid의 모든 구독에 보낸다. 푸시 서비스가 404/410이면 끝난 구독이라 지운다 */
@@ -37,7 +49,9 @@ export async function sendToUser(
   { ttlSec = PUSH_TTL_SEC }: { ttlSec?: number } = {},
 ): Promise<PushResult> {
   const { results } = await db
-    .prepare("SELECT endpoint, p256dh, auth FROM push_subscriptions WHERE uid = ?")
+    .prepare(
+      "SELECT endpoint, p256dh, auth FROM push_subscriptions WHERE uid = ?",
+    )
     .bind(uid)
     .all<SubscriptionRow>();
   const result: PushResult = { sent: 0, removed: 0, failed: 0 };
@@ -49,16 +63,28 @@ export async function sendToUser(
     };
     let status: number;
     try {
-      const request = await buildPushPayload({ data: { ...payload }, options: { ttl: ttlSec, urgency: "high" } }, subscription, vapid);
+      const request = await buildPushPayload(
+        { data: { ...payload }, options: { ttl: ttlSec, urgency: "high" } },
+        subscription,
+        vapid,
+      );
       status = (await fetchImpl(row.endpoint, request)).status;
     } catch (error) {
       // 구독 주소와 키는 기록하지 않는다
-      console.error("push send failed:", error instanceof Error ? error.message : "unknown");
+      console.error(
+        "push send failed:",
+        error instanceof Error ? error.message : "unknown",
+      );
       result.failed += 1;
       continue;
     }
     if (status === 404 || status === 410) {
-      await db.prepare("DELETE FROM push_subscriptions WHERE uid = ? AND endpoint = ?").bind(uid, row.endpoint).run();
+      await db
+        .prepare(
+          "DELETE FROM push_subscriptions WHERE uid = ? AND endpoint = ?",
+        )
+        .bind(uid, row.endpoint)
+        .run();
       result.removed += 1;
     } else if (status >= 200 && status < 300) {
       result.sent += 1;

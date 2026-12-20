@@ -3,12 +3,22 @@ import { BottomSheet } from "@/components/BottomSheet";
 import { LeaveBadge } from "@/components/LeaveBadge";
 import { MapLayout } from "@/components/MapLayout";
 import { MapView } from "@/components/MapView";
-import { NotifyButton, NotifyDesktopHint, NotifyInstallHint, NotifyUnavailableHint } from "@/components/NotifyButton";
+import {
+  NotifyButton,
+  NotifyDesktopHint,
+  NotifyInstallHint,
+  NotifyUnavailableHint,
+} from "@/components/NotifyButton";
 import { StepTimeline } from "@/components/StepTimeline";
 import { TransferPanel } from "@/components/TransferPanel";
 import { totalLabel } from "@/utils/format";
 import { formatShortClock } from "@/utils/ribbon";
-import type { MapMarker, MapPath, NotifyState, TransitRoute } from "@/utils/types";
+import type {
+  MapMarker,
+  MapPath,
+  NotifyState,
+  TransitRoute,
+} from "@/utils/types";
 import { RouteSummary } from "./RouteSummary";
 
 const SHEET_SNAPS = [0.32, 0.55, 0.92];
@@ -28,10 +38,23 @@ export function RouteDetailFrame({
 }) {
   return (
     <MapLayout
-      map={<MapView label="경로 지도" paths={paths} markers={markers} obscuredBottom={0.5} obscuredTop={64} />}
+      map={
+        <MapView
+          label="경로 지도"
+          paths={paths}
+          markers={markers}
+          obscuredBottom={0.5}
+          obscuredTop={64}
+        />
+      }
       header={header}
       panel={
-        <BottomSheet label="경로 상세" snaps={SHEET_SNAPS} initialSnap={1} footer={footer}>
+        <BottomSheet
+          label="경로 상세"
+          snaps={SHEET_SNAPS}
+          initialSnap={1}
+          footer={footer}
+        >
           {children}
         </BottomSheet>
       }
@@ -75,7 +98,13 @@ export function RouteFooterBar({
           </div>
         )}
       </div>
-      {showNotify && <NotifyButton variant="primary" state={notifyState} onChange={onNotifyChange} />}
+      {showNotify && (
+        <NotifyButton
+          variant="primary"
+          state={notifyState}
+          onChange={onNotifyChange}
+        />
+      )}
     </div>
   );
 }
@@ -97,11 +126,25 @@ export function RouteDetailSections({
 }) {
   return (
     <>
-      <RouteSummary route={route} now={now} fetchedAtMs={fetchedAtMs} onRefresh={onRefresh} />
-      <StepTimeline route={route} now={now} originName={originName} destinationName={destinationName} />
+      <RouteSummary
+        route={route}
+        now={now}
+        fetchedAtMs={fetchedAtMs}
+        onRefresh={onRefresh}
+      />
+      <StepTimeline
+        route={route}
+        now={now}
+        originName={originName}
+        destinationName={destinationName}
+      />
       {route.transferCount > 0 && (
         <div className="flex flex-col gap-3 border-t border-divider px-gutter pt-5 pb-8">
-          <TransferPanel route={route} fetchedAtMs={fetchedAtMs} onRefresh={onRefresh} />
+          <TransferPanel
+            route={route}
+            fetchedAtMs={fetchedAtMs}
+            onRefresh={onRefresh}
+          />
         </div>
       )}
     </>

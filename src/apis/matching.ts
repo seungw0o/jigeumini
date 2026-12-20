@@ -33,14 +33,18 @@ export function normalizeStopName(name: string): string {
 }
 
 /** BUS 구간의 승차 정류장 기준점: 첫 정류장 이름 + path 첫 좌표 */
-export function boardingTargetOf(step: Pick<KakaoTransitStep, "stopNames" | "path">): StopTarget | null {
+export function boardingTargetOf(
+  step: Pick<KakaoTransitStep, "stopNames" | "path">,
+): StopTarget | null {
   const name = step.stopNames[0];
   const position = step.path[0];
   return name && position ? { name, position } : null;
 }
 
 /** BUS 구간의 하차 정류장 기준점: 마지막 정류장 이름 + path 마지막 좌표 */
-export function alightingTargetOf(step: Pick<KakaoTransitStep, "stopNames" | "path">): StopTarget | null {
+export function alightingTargetOf(
+  step: Pick<KakaoTransitStep, "stopNames" | "path">,
+): StopTarget | null {
   const name = step.stopNames.at(-1);
   const position = step.path.at(-1);
   return name && position ? { name, position } : null;
@@ -69,7 +73,10 @@ export function sameNameCandidates(
   const wanted = normalize(target.name);
   return candidates
     .filter((stop) => normalize(stop.name) === wanted)
-    .map((stop) => ({ ...stop, distanceM: haversineMeters(target.position, stop.position) }))
+    .map((stop) => ({
+      ...stop,
+      distanceM: haversineMeters(target.position, stop.position),
+    }))
     .filter((stop) => stop.distanceM <= maxDistanceM)
     .sort((a, b) => a.distanceM - b.distanceM);
 }
@@ -91,8 +98,13 @@ export async function pickServedCandidate<T extends StopCandidate>(
       complete = false;
       continue;
     }
-    const wanted = new Set(routeNos.map((no) => routeNoKey(no, candidate.stopId)));
-    if (arrivals.some((a) => wanted.has(routeNoKey(a.routeNo, candidate.stopId)))) return { candidate, complete: true };
+    const wanted = new Set(
+      routeNos.map((no) => routeNoKey(no, candidate.stopId)),
+    );
+    if (
+      arrivals.some((a) => wanted.has(routeNoKey(a.routeNo, candidate.stopId)))
+    )
+      return { candidate, complete: true };
   }
   return { candidate: candidates[0] ?? null, complete };
 }
@@ -109,8 +121,15 @@ export function matchStop(
     const daejeonNodeId = toDaejeonNodeId(stop.nodeId);
     if (!daejeonNodeId) continue;
     const distanceM = haversineMeters(target.position, stop.position);
-    if (distanceM > maxDistanceM || (best && best.distanceM <= distanceM)) continue;
-    best = { tagoNodeId: stop.nodeId, daejeonNodeId, arsId: stop.arsId, name: stop.name, distanceM };
+    if (distanceM > maxDistanceM || (best && best.distanceM <= distanceM))
+      continue;
+    best = {
+      tagoNodeId: stop.nodeId,
+      daejeonNodeId,
+      arsId: stop.arsId,
+      name: stop.name,
+      distanceM,
+    };
   }
   return best;
 }
