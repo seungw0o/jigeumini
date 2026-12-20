@@ -138,10 +138,12 @@ export function createRecentSearchesStore(getStorage: () => Storage | null) {
     const onStorage = (e: StorageEvent) => {
       if (e.key === RECENT_SEARCHES_KEY || e.key === null) listener();
     };
-    if (typeof window !== "undefined") window.addEventListener("storage", onStorage);
+    if (typeof window !== "undefined")
+      window.addEventListener("storage", onStorage);
     return () => {
       listeners.delete(listener);
-      if (typeof window !== "undefined") window.removeEventListener("storage", onStorage);
+      if (typeof window !== "undefined")
+        window.removeEventListener("storage", onStorage);
     };
   }
 

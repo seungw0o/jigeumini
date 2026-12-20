@@ -11,11 +11,19 @@ export async function GET(request: NextRequest) {
   const ids = validStopIds((params.get("stops") ?? "").split(","));
   if (ids.length === 0) {
     return Response.json(
-      { error: { code: "BAD_REQUEST", message: "stops must list stop ids (7-digit Daejeon or seoul:<5-digit ARS>)" } } satisfies LiveErrorResponse,
+      {
+        error: {
+          code: "BAD_REQUEST",
+          message:
+            "stops must list stop ids (7-digit Daejeon or seoul:<5-digit ARS>)",
+        },
+      } satisfies LiveErrorResponse,
       { status: 400, headers: NO_STORE },
     );
   }
 
-  const body = await getArrivalsForStops(ids, { forceFail: readFailFlag(params) === "arrivals" });
+  const body = await getArrivalsForStops(ids, {
+    forceFail: readFailFlag(params) === "arrivals",
+  });
   return Response.json(body satisfies ArrivalsResponse, { headers: NO_STORE });
 }

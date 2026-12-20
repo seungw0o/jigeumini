@@ -11,13 +11,19 @@ export function parseAllowedOrigins(value: string | undefined): string[] {
 }
 
 // 와일드카드와 접두사 매칭은 허용하지 않는다. "null" Origin도 항상 거부한다.
-export function allowedOrigin(request: Request, allowed: string[]): string | null {
+export function allowedOrigin(
+  request: Request,
+  allowed: string[],
+): string | null {
   const origin = request.headers.get("Origin");
   if (origin === null || origin === "null") return null;
   return allowed.includes(origin) ? origin : null;
 }
 
-export function preflightResponse(request: Request, allowed: string[]): Response {
+export function preflightResponse(
+  request: Request,
+  allowed: string[],
+): Response {
   const headers = new Headers({ Vary: "Origin" });
   const origin = allowedOrigin(request, allowed);
   if (origin !== null) {
@@ -29,7 +35,11 @@ export function preflightResponse(request: Request, allowed: string[]): Response
   return new Response(null, { status: 204, headers });
 }
 
-export function withCors(response: Response, request: Request, allowed: string[]): Response {
+export function withCors(
+  response: Response,
+  request: Request,
+  allowed: string[],
+): Response {
   const out = new Response(response.body, response);
   out.headers.append("Vary", "Origin");
   const origin = allowedOrigin(request, allowed);

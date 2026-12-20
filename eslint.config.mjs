@@ -20,7 +20,8 @@ const WORKER_SHARED_FILES = [
   "src/shared/margin.ts",
   "src/shared/region.ts",
 ];
-const WORKER_SHARED_MESSAGE = "Shared with the Cloudflare Worker: no server-only, next/*, @/ alias or process.env here.";
+const WORKER_SHARED_MESSAGE =
+  "Shared with the Cloudflare Worker: no server-only, next/*, @/ alias or process.env here.";
 
 const eslintConfig = defineConfig([
   ...nextVitals,
@@ -32,12 +33,21 @@ const eslintConfig = defineConfig([
         "error",
         {
           paths: [{ name: "server-only", message: WORKER_SHARED_MESSAGE }],
-          patterns: [{ group: ["next", "next/*", "@/*"], message: WORKER_SHARED_MESSAGE }],
+          patterns: [
+            {
+              group: ["next", "next/*", "@/*"],
+              message: WORKER_SHARED_MESSAGE,
+            },
+          ],
         },
       ],
       "no-restricted-syntax": [
         "error",
-        { selector: "MemberExpression[object.name='process'][property.name='env']", message: WORKER_SHARED_MESSAGE },
+        {
+          selector:
+            "MemberExpression[object.name='process'][property.name='env']",
+          message: WORKER_SHARED_MESSAGE,
+        },
       ],
     },
   },

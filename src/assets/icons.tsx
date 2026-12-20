@@ -172,7 +172,14 @@ export const MoreIcon = (p: IconProps) => (
 );
 
 export const BusGlyph = ({ size = 16, ...rest }: IconProps) => (
-  <svg width={size} height={size} viewBox="0 0 16 16" aria-hidden="true" focusable="false" {...rest}>
+  <svg
+    width={size}
+    height={size}
+    viewBox="0 0 16 16"
+    aria-hidden="true"
+    focusable="false"
+    {...rest}
+  >
     <path
       fill="currentColor"
       d="M4.5 1.5h7A2.5 2.5 0 0 1 14 4v7.5a1 1 0 0 1-1 1v1.25a.75.75 0 0 1-1.5 0V12.5h-7v1.25a.75.75 0 0 1-1.5 0V12.5a1 1 0 0 1-1-1V4a2.5 2.5 0 0 1 2.5-2.5Zm-.5 3V8h8V4.5H4Zm1 6.25a.9.9 0 1 0 0-1.8.9.9 0 0 0 0 1.8Zm6 0a.9.9 0 1 0 0-1.8.9.9 0 0 0 0 1.8Z"

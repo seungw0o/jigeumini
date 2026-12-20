@@ -23,7 +23,12 @@ const LABEL: Record<NotifyState, string> = {
   unavailable: "출발 알림 받기",
 };
 
-const NEXT: Record<NotifyState, NotifyState> = { idle: "on", on: "idle", denied: "denied", unavailable: "unavailable" };
+const NEXT: Record<NotifyState, NotifyState> = {
+  idle: "on",
+  on: "idle",
+  denied: "denied",
+  unavailable: "unavailable",
+};
 
 const TONE: Record<Variant, Record<NotifyState, string>> = {
   block: {
@@ -50,8 +55,18 @@ export function NotifyButton({
   variant?: Variant;
 }) {
   const hintId = useId();
-  const Icon = state === "on" ? CheckIcon : state === "denied" || state === "unavailable" ? BellOffIcon : BellIcon;
-  const hint = state === "denied" ? DENIED_HINT : state === "unavailable" ? UNAVAILABLE_HINT : null;
+  const Icon =
+    state === "on"
+      ? CheckIcon
+      : state === "denied" || state === "unavailable"
+        ? BellOffIcon
+        : BellIcon;
+  const hint =
+    state === "denied"
+      ? DENIED_HINT
+      : state === "unavailable"
+        ? UNAVAILABLE_HINT
+        : null;
 
   return (
     <>

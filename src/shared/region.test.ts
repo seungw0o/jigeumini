@@ -1,5 +1,13 @@
 import { describe, expect, test } from "vitest";
-import { isStopId, REGION_CENTERS, regionOf, routeNoKey, seoulArsIdOf, seoulStopId, stopRegionOf } from "./region";
+import {
+  isStopId,
+  REGION_CENTERS,
+  regionOf,
+  routeNoKey,
+  seoulArsIdOf,
+  seoulStopId,
+  stopRegionOf,
+} from "./region";
 
 describe("regionOf", () => {
   test("Daejeon, Seoul, and outside both", () => {
@@ -18,7 +26,11 @@ describe("stop ids", () => {
     expect(seoulArsIdOf("8001318")).toBeNull();
     expect(stopRegionOf("8001318")).toBe("daejeon");
     expect(stopRegionOf("seoul:02004")).toBe("seoul");
-    expect(["8001318", "seoul:02004", "seoul:2004", "800131", "busan:12345"].map(isStopId)).toEqual([true, true, false, false, false]);
+    expect(
+      ["8001318", "seoul:02004", "seoul:2004", "800131", "busan:12345"].map(
+        isStopId,
+      ),
+    ).toEqual([true, true, false, false, false]);
   });
 });
 

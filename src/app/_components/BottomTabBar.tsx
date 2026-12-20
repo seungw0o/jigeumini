@@ -3,7 +3,11 @@ import { BellIcon, MapIcon, RouteIcon, StarIcon } from "@/assets/icons";
 
 export type TabKey = "map" | "route" | "favorites" | "alerts";
 
-const TABS: { key: TabKey; label: string; Icon: ComponentType<{ size?: number }> }[] = [
+const TABS: {
+  key: TabKey;
+  label: string;
+  Icon: ComponentType<{ size?: number }>;
+}[] = [
   { key: "map", label: "지도", Icon: MapIcon },
   { key: "route", label: "길찾기", Icon: RouteIcon },
   { key: "favorites", label: "즐겨찾기", Icon: StarIcon },
@@ -32,7 +36,9 @@ export function BottomTabBar({
                 aria-current={current ? "page" : undefined}
                 onClick={() => onSelect(key)}
                 className={`flex flex-1 flex-col items-center justify-center gap-0.5 text-2xs focus-visible:-outline-offset-2 ${
-                  current ? "font-bold text-fg" : "font-medium text-fg-muted hover:text-fg-secondary"
+                  current
+                    ? "font-bold text-fg"
+                    : "font-medium text-fg-muted hover:text-fg-secondary"
                 }`}
               >
                 <span

@@ -33,7 +33,9 @@ export function MapLayout({
             {header}
           </div>
         )}
-        <div className="pointer-events-auto lg:flex lg:min-h-0 lg:flex-1 lg:flex-col lg:overflow-y-auto">{panel}</div>
+        <div className="pointer-events-auto lg:flex lg:min-h-0 lg:flex-1 lg:flex-col lg:overflow-y-auto">
+          {panel}
+        </div>
       </div>
     </div>
   );

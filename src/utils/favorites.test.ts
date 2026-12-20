@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { FAVORITES_LIMIT, favoriteToggle } from "./favorites";
 
-const places = (n: number) => Array.from({ length: n }, (_, i) => ({ id: `p${i}` }));
+const places = (n: number) =>
+  Array.from({ length: n }, (_, i) => ({ id: `p${i}` }));
 
 describe("favoriteToggle", () => {
   it("adds below the cap", () => {

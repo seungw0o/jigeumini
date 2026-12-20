@@ -17,17 +17,27 @@ interface PredictionError {
   errorSec: number;
 }
 
-export function computeErrors(arrivedAt: number, predictions: Prediction[]): PredictionError[] {
+export function computeErrors(
+  arrivedAt: number,
+  predictions: Prediction[],
+): PredictionError[] {
   const errors: PredictionError[] = [];
   for (const bucket of LEAD_BUCKETS) {
     const target = bucket.minutes * 60;
     let best: { prediction: Prediction; distance: number } | null = null;
     for (const prediction of predictions) {
-      const distance = Math.abs((arrivedAt - prediction.observedAt) / 1000 - target);
-      if (distance <= bucket.toleranceSec && (!best || distance < best.distance)) best = { prediction, distance };
+      const distance = Math.abs(
+        (arrivedAt - prediction.observedAt) / 1000 - target,
+      );
+      if (
+        distance <= bucket.toleranceSec &&
+        (!best || distance < best.distance)
+      )
+        best = { prediction, distance };
     }
     if (!best) continue;
-    const predictedArrival = best.prediction.observedAt + best.prediction.etaSeconds * 1000;
+    const predictedArrival =
+      best.prediction.observedAt + best.prediction.etaSeconds * 1000;
     errors.push({
       leadBucketMin: bucket.minutes,
       predictedAt: best.prediction.observedAt,

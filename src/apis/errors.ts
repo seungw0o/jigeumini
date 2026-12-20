@@ -32,7 +32,12 @@ export class ApiError extends Error {
   /** HTTP 상태 코드, 응답을 받은 경우만 */
   readonly status?: number;
 
-  constructor(code: ApiErrorCode, source: ApiSource, message: string, status?: number) {
+  constructor(
+    code: ApiErrorCode,
+    source: ApiSource,
+    message: string,
+    status?: number,
+  ) {
     super(message);
     this.name = "ApiError";
     this.code = code;

@@ -1,7 +1,8 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import type { LatLng } from "@/utils/types";
 
-type GeolocationStatus = "idle" | "pending" | "granted" | "denied" | "unavailable";
+type GeolocationStatus =
+  "idle" | "pending" | "granted" | "denied" | "unavailable";
 
 type Result = { attempt: number; status: "granted" | "denied" | "unavailable" };
 
@@ -15,7 +16,11 @@ export function useGeolocation(enabled: boolean): {
   position: LatLng | null;
   retry: () => void;
 } {
-  const supported = useSyncExternalStore(noopSubscribe, hasGeolocationApi, assumeSupported);
+  const supported = useSyncExternalStore(
+    noopSubscribe,
+    hasGeolocationApi,
+    assumeSupported,
+  );
   const [attempt, setAttempt] = useState(0);
   const [result, setResult] = useState<Result | null>(null);
   const [position, setPosition] = useState<LatLng | null>(null);
@@ -33,7 +38,8 @@ export function useGeolocation(enabled: boolean): {
         if (cancelled) return;
         setResult({
           attempt,
-          status: error.code === error.PERMISSION_DENIED ? "denied" : "unavailable",
+          status:
+            error.code === error.PERMISSION_DENIED ? "denied" : "unavailable",
         });
       },
       { enableHighAccuracy: false, timeout: 10_000, maximumAge: 60_000 },
@@ -48,5 +54,9 @@ export function useGeolocation(enabled: boolean): {
   else if (!supported) status = "unavailable";
   else status = result?.attempt === attempt ? result.status : "pending";
 
-  return { status, position: enabled ? position : null, retry: () => setAttempt((a) => a + 1) };
+  return {
+    status,
+    position: enabled ? position : null,
+    retry: () => setAttempt((a) => a + 1),
+  };
 }

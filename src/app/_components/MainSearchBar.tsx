@@ -2,7 +2,13 @@
 
 import { useEffect, useId, useState, type KeyboardEvent } from "react";
 import { usePlaceSearch } from "@/apis/queries/usePlaceSearch.query";
-import { CloseIcon, DirectionsIcon, HistoryIcon, PinIcon, SearchIcon } from "@/assets/icons";
+import {
+  CloseIcon,
+  DirectionsIcon,
+  HistoryIcon,
+  PinIcon,
+  SearchIcon,
+} from "@/assets/icons";
 import { LogoMark } from "@/assets/Logo";
 import { formatDistance } from "@/utils/format";
 import type { LatLng, Place } from "@/utils/types";
@@ -63,7 +69,9 @@ export function MainSearchBar({
 
   function moveActive(next: number) {
     setActiveIndex(next);
-    document.getElementById(optionId(next))?.scrollIntoView({ block: "nearest" });
+    document
+      .getElementById(optionId(next))
+      ?.scrollIntoView({ block: "nearest" });
   }
 
   function handleKeyDown(e: KeyboardEvent<HTMLInputElement>) {
@@ -96,12 +104,16 @@ export function MainSearchBar({
       <div
         className="relative min-w-0 flex-1"
         onBlur={(e) => {
-          if (!e.currentTarget.contains(e.relatedTarget as Node | null)) close();
+          if (!e.currentTarget.contains(e.relatedTarget as Node | null))
+            close();
         }}
       >
         <div className="flex h-control items-center rounded-md bg-surface pl-3.5 shadow-float has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-offset-2 has-[input:focus-visible]:outline-focus-ring lg:bg-surface-muted lg:pl-4 lg:shadow-none">
           <LogoMark size={26} className="shrink-0 lg:hidden" />
-          <SearchIcon size={20} className="hidden shrink-0 text-fg-muted lg:block" />
+          <SearchIcon
+            size={20}
+            className="hidden shrink-0 text-fg-muted lg:block"
+          />
           <input
             type="text"
             role="combobox"
@@ -109,7 +121,9 @@ export function MainSearchBar({
             aria-expanded={expanded}
             aria-controls={listboxId}
             aria-autocomplete="list"
-            aria-activedescendant={expanded && activeIndex >= 0 ? optionId(activeIndex) : undefined}
+            aria-activedescendant={
+              expanded && activeIndex >= 0 ? optionId(activeIndex) : undefined
+            }
             autoComplete="off"
             enterKeyHint="search"
             placeholder="장소 검색"
@@ -151,7 +165,10 @@ export function MainSearchBar({
           className="absolute inset-x-0 top-full z-40 mt-2 max-h-[60dvh] overflow-auto rounded-lg bg-surface py-1.5 shadow-float"
         >
           {!query && options.length > 0 && (
-            <div role="presentation" className="flex h-8 items-end px-4 pb-1 text-xs font-semibold text-fg-muted">
+            <div
+              role="presentation"
+              className="flex h-8 items-end px-4 pb-1 text-xs font-semibold text-fg-muted"
+            >
               최근 검색
             </div>
           )}
@@ -180,8 +197,12 @@ export function MainSearchBar({
               >
                 <Icon size={18} className="shrink-0 text-fg-muted" />
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-sm font-semibold text-fg">{place.name}</span>
-                  <span className="block truncate text-xs text-fg-muted">{place.address}</span>
+                  <span className="block truncate text-sm font-semibold text-fg">
+                    {place.name}
+                  </span>
+                  <span className="block truncate text-xs text-fg-muted">
+                    {place.address}
+                  </span>
                 </span>
                 {place.distanceM !== undefined && (
                   <span className="shrink-0 text-xs text-fg-muted tabular">

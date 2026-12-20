@@ -4,7 +4,12 @@
 
 import type { LatLng } from "../../utils/types";
 import { seoulStopId } from "../../shared/region";
-import type { ApproachPhase, ArrivalState, BusRouteType, DaejeonArrival } from "../daejeon/types";
+import type {
+  ApproachPhase,
+  ArrivalState,
+  BusRouteType,
+  DaejeonArrival,
+} from "../daejeon/types";
 import { ApiError, isApiError } from "../errors";
 import { requestJson, type RequestOptions } from "../http";
 
@@ -29,11 +34,16 @@ const SEOUL_ROUTE_TYPES: Record<string, BusRouteType> = {
 
 type Item = Record<string, unknown>;
 
-function seoulUrl(operation: string, serviceKey: string, params: Record<string, string>): URL {
+function seoulUrl(
+  operation: string,
+  serviceKey: string,
+  params: Record<string, string>,
+): URL {
   const url = new URL(`${SEOUL_BASE_URL}/${operation}`);
   url.searchParams.set("serviceKey", serviceKey);
   url.searchParams.set("resultType", "json");
-  for (const [key, value] of Object.entries(params)) url.searchParams.set(key, value);
+  for (const [key, value] of Object.entries(params))
+    url.searchParams.set(key, value);
   return url;
 }
 
@@ -41,30 +51,65 @@ function seoulUrl(operation: string, serviceKey: string, params: Record<string, 
 export function readSeoulItems(operation: string, json: unknown): Item[] {
   const root = asRecord(json);
   const header = asRecord(root?.msgHeader);
-  if (!header) throw new ApiError("PARSE", "seoul", `${operation}: no msgHeader`);
+  if (!header)
+    throw new ApiError("PARSE", "seoul", `${operation}: no msgHeader`);
   const code = String(header.headerCd ?? "");
   if (code === "4") return [];
-  if (code !== "0") throw new ApiError("SERVICE_ERROR", "seoul", `${operation}: headerCd ${code} ${header.headerMsg ?? ""}`.trim());
+  if (code !== "0")
+    throw new ApiError(
+      "SERVICE_ERROR",
+      "seoul",
+      `${operation}: headerCd ${code} ${header.headerMsg ?? ""}`.trim(),
+    );
   const list = asRecord(root?.msgBody)?.itemList;
   if (list === null || list === undefined) return [];
-  if (!Array.isArray(list)) throw new ApiError("PARSE", "seoul", `${operation}: itemList is not an array`);
+  if (!Array.isArray(list))
+    throw new ApiError(
+      "PARSE",
+      "seoul",
+      `${operation}: itemList is not an array`,
+    );
   return list.map((entry) => {
     const record = asRecord(entry);
-    if (!record) throw new ApiError("PARSE", "seoul", `${operation}: item is not an object`);
+    if (!record)
+      throw new ApiError(
+        "PARSE",
+        "seoul",
+        `${operation}: item is not an object`,
+      );
     return record;
   });
 }
 
-async function fetchItems(serviceKey: string, operation: string, params: Record<string, string>, options?: RequestOptions) {
+async function fetchItems(
+  serviceKey: string,
+  operation: string,
+  params: Record<string, string>,
+  options?: RequestOptions,
+) {
   let json: unknown;
   try {
-    json = await requestJson("seoul", seoulUrl(operation, serviceKey, params), options);
+    json = await requestJson(
+      "seoul",
+      seoulUrl(operation, serviceKey, params),
+      options,
+    );
   } catch (error) {
     if (isApiError(error) && error.code === "HTTP" && error.status === 401) {
-      throw new ApiError("SERVICE_KEY_INVALID", "seoul", `${operation}: unauthorized service key`, 401);
+      throw new ApiError(
+        "SERVICE_KEY_INVALID",
+        "seoul",
+        `${operation}: unauthorized service key`,
+        401,
+      );
     }
     if (isApiError(error) && error.code === "HTTP" && error.status === 429) {
-      throw new ApiError("QUOTA_EXCEEDED", "seoul", `${operation}: too many requests`, 429);
+      throw new ApiError(
+        "QUOTA_EXCEEDED",
+        "seoul",
+        `${operation}: too many requests`,
+        429,
+      );
     }
     throw error;
   }
@@ -80,15 +125,26 @@ export async function fetchSeoulStations(
   const items = await fetchItems(
     serviceKey,
     "getStationByPos",
-    { tmX: String(position.lng), tmY: String(position.lat), radius: String(radiusM) },
+    {
+      tmX: String(position.lng),
+      tmY: String(position.lat),
+      radius: String(radiusM),
+    },
     options,
   );
   return parseSeoulStations(items);
 }
 
 /** ARS 번호(5자리) 정류장의 도착 예정 버스. 노선 한 줄에 첫째/둘째 버스가 같이 와서 버스별로 나눈다 */
-export async function fetchSeoulArrivals(serviceKey: string, arsId: string, options?: RequestOptions): Promise<DaejeonArrival[]> {
-  return parseSeoulArrivals(await fetchItems(serviceKey, "getStationByUid", { arsId }, options), arsId);
+export async function fetchSeoulArrivals(
+  serviceKey: string,
+  arsId: string,
+  options?: RequestOptions,
+): Promise<DaejeonArrival[]> {
+  return parseSeoulArrivals(
+    await fetchItems(serviceKey, "getStationByUid", { arsId }, options),
+    arsId,
+  );
 }
 
 // arsId가 "0"인 가상 정류장(미정차)은 도착 정보를 물을 수 없어 뺀다
@@ -97,17 +153,36 @@ export function parseSeoulStations(items: Item[]): SeoulStation[] {
     const arsId = text(item.arsId);
     const lat = Number(item.gpsY);
     const lng = Number(item.gpsX);
-    if (!/^\d{5}$/.test(arsId) || !Number.isFinite(lat) || !Number.isFinite(lng)) return [];
-    return [{ arsId, stationId: text(item.stationId), name: text(item.stationNm), position: { lat, lng } }];
+    if (
+      !/^\d{5}$/.test(arsId) ||
+      !Number.isFinite(lat) ||
+      !Number.isFinite(lng)
+    )
+      return [];
+    return [
+      {
+        arsId,
+        stationId: text(item.stationId),
+        name: text(item.stationNm),
+        position: { lat, lng },
+      },
+    ];
   });
 }
 
 // 첫째 버스는 늘 남긴다(운행종료여도): 이 정류장에 그 노선이 서는지 알 수 있어야 해서다. 둘째는 시각을 알 때만 남긴다.
 // plainNo(번호판)는 null로 오고 repTm은 몇 년 전 값이라(실호출 관측) 쓰지 않는다.
-export function parseSeoulArrivals(items: Item[], arsId: string): DaejeonArrival[] {
+export function parseSeoulArrivals(
+  items: Item[],
+  arsId: string,
+): DaejeonArrival[] {
   return items.flatMap((item) =>
     (["1", "2"] as const).flatMap((n): DaejeonArrival[] => {
-      const state = seoulArrivalState(text(item[`arrmsg${n}`]), Number(item[`traTime${n}`]), text(item[`isArrive${n}`]));
+      const state = seoulArrivalState(
+        text(item[`arrmsg${n}`]),
+        Number(item[`traTime${n}`]),
+        text(item[`isArrive${n}`]),
+      );
       if (n === "2" && state.kind === "unknown") return [];
       return [
         {
@@ -130,12 +205,21 @@ export function parseSeoulArrivals(items: Item[], arsId: string): DaejeonArrival
 }
 
 // arrmsg 예(실호출): "6분후[3번째 전]", "3분후[0번째 전]", "곧 도착", "출발대기", "운행종료". 시간은 traTime(초)을 쓴다
-export function seoulArrivalState(message: string, traTime: number, isArrive: string): ArrivalState {
+export function seoulArrivalState(
+  message: string,
+  traTime: number,
+  isArrive: string,
+): ArrivalState {
   const eta = Number.isFinite(traTime) && traTime >= 0 ? traTime : null;
   const stopsAway = Number(/\[(\d+)번째 전\]/.exec(message)?.[1] ?? 0);
-  if (message.includes("운행종료")) return { kind: "unknown", msgType: "운행종료" };
-  if (message.includes("출발대기")) return { kind: "waitingAtDepot", scheduledDeparture: null };
-  const approach = (phase: ApproachPhase, etaSeconds: number): ArrivalState => ({ kind: "approaching", phase, etaSeconds, stopsAway });
+  if (message.includes("운행종료"))
+    return { kind: "unknown", msgType: "운행종료" };
+  if (message.includes("출발대기"))
+    return { kind: "waitingAtDepot", scheduledDeparture: null };
+  const approach = (
+    phase: ApproachPhase,
+    etaSeconds: number,
+  ): ArrivalState => ({ kind: "approaching", phase, etaSeconds, stopsAway });
   if (isArrive === "1") return approach("arrived", eta ?? 0);
   if (message.includes("곧 도착")) return approach("entering", eta ?? 0);
   if (eta !== null && eta > 0) return approach("minutesAway", eta);
@@ -147,5 +231,7 @@ function text(value: unknown): string {
 }
 
 function asRecord(value: unknown): Item | undefined {
-  return typeof value === "object" && value !== null && !Array.isArray(value) ? (value as Item) : undefined;
+  return typeof value === "object" && value !== null && !Array.isArray(value)
+    ? (value as Item)
+    : undefined;
 }

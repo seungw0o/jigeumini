@@ -46,13 +46,18 @@ export function kstDate(epochMs: number): string {
 export function isCollecting(epochMs: number): boolean {
   const { hour, minute } = kstParts(epochMs);
   const minuteOfDay = hour * 60 + minute;
-  return minuteOfDay >= COLLECTION_START_MIN && minuteOfDay < COLLECTION_END_MIN;
+  return (
+    minuteOfDay >= COLLECTION_START_MIN && minuteOfDay < COLLECTION_END_MIN
+  );
 }
 
 /** 지금 수집 시간대면 지금, 아니면 다음 05:30 KST */
 export function nextCollectionStart(epochMs: number): number {
   if (isCollecting(epochMs)) return epochMs;
   const { year, month, day } = kstParts(epochMs);
-  const todayStart = Date.UTC(year, month - 1, day) - KST_OFFSET_MS + COLLECTION_START_MIN * 60 * 1000;
+  const todayStart =
+    Date.UTC(year, month - 1, day) -
+    KST_OFFSET_MS +
+    COLLECTION_START_MIN * 60 * 1000;
   return epochMs < todayStart ? todayStart : todayStart + DAY_MS;
 }

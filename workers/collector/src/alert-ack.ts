@@ -27,19 +27,46 @@ function fromBase64Url(value: string): Uint8Array<ArrayBuffer> | null {
 }
 
 const hmacKey = (secret: string, usage: "sign" | "verify") =>
-  crypto.subtle.importKey("raw", encoder.encode(secret), { name: "HMAC", hash: "SHA-256" }, false, [usage]);
+  crypto.subtle.importKey(
+    "raw",
+    encoder.encode(secret),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    [usage],
+  );
 
-const ackMessage = (alertId: string, uid: string) => encoder.encode(`${ACK_LABEL}:${alertId}:${uid}`);
+const ackMessage = (alertId: string, uid: string) =>
+  encoder.encode(`${ACK_LABEL}:${alertId}:${uid}`);
 
-export async function ackToken(secret: string, alertId: string, uid: string): Promise<string> {
-  return toBase64Url(await crypto.subtle.sign("HMAC", await hmacKey(secret, "sign"), ackMessage(alertId, uid)));
+export async function ackToken(
+  secret: string,
+  alertId: string,
+  uid: string,
+): Promise<string> {
+  return toBase64Url(
+    await crypto.subtle.sign(
+      "HMAC",
+      await hmacKey(secret, "sign"),
+      ackMessage(alertId, uid),
+    ),
+  );
 }
 
 // crypto.subtle.verify는 상수 시간 비교를 한다
-async function verifyAckToken(secret: string, alertId: string, uid: string, token: string): Promise<boolean> {
+async function verifyAckToken(
+  secret: string,
+  alertId: string,
+  uid: string,
+  token: string,
+): Promise<boolean> {
   const signature = fromBase64Url(token);
   if (signature === null) return false;
-  return crypto.subtle.verify("HMAC", await hmacKey(secret, "verify"), signature, ackMessage(alertId, uid));
+  return crypto.subtle.verify(
+    "HMAC",
+    await hmacKey(secret, "verify"),
+    signature,
+    ackMessage(alertId, uid),
+  );
 }
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -59,10 +86,20 @@ type AckBody = { uid: string; token: string; endpoint: string | null };
 function parseAckBody(value: unknown): AckBody | null {
   if (!isRecord(value)) return null;
   const { uid, token, endpoint } = value;
-  if (typeof uid !== "string" || uid.length === 0 || uid.length > 128) return null;
+  if (typeof uid !== "string" || uid.length === 0 || uid.length > 128)
+    return null;
   if (typeof token !== "string" || token.length > 64) return null;
-  if (endpoint !== null && endpoint !== undefined && parseEndpoint(endpoint) === null) return null;
-  return { uid, token, endpoint: endpoint == null ? null : (endpoint as string) };
+  if (
+    endpoint !== null &&
+    endpoint !== undefined &&
+    parseEndpoint(endpoint) === null
+  )
+    return null;
+  return {
+    uid,
+    token,
+    endpoint: endpoint == null ? null : (endpoint as string),
+  };
 }
 
 /**
@@ -78,14 +115,17 @@ export async function handleAlertAck(
 ): Promise<Response> {
   const match = new URL(request.url).pathname.match(ACK_PATH_RE);
   if (match === null) return json({ error: "not found" }, 404);
-  if (request.method !== "POST") return json({ error: "method not allowed" }, 405);
+  if (request.method !== "POST")
+    return json({ error: "method not allowed" }, 405);
   if (!secret) return json({ error: "ack unavailable" }, 503);
   const alertId = match[1];
 
   const length = request.headers.get("Content-Length");
-  if (length !== null && Number(length) > ACK_MAX_BODY_BYTES) return json({ error: "body too large" }, 413);
+  if (length !== null && Number(length) > ACK_MAX_BODY_BYTES)
+    return json({ error: "body too large" }, 413);
   const text = await request.text();
-  if (encoder.encode(text).byteLength > ACK_MAX_BODY_BYTES) return json({ error: "body too large" }, 413);
+  if (encoder.encode(text).byteLength > ACK_MAX_BODY_BYTES)
+    return json({ error: "body too large" }, 413);
   let raw: unknown;
   try {
     raw = JSON.parse(text);
@@ -94,21 +134,38 @@ export async function handleAlertAck(
   }
   const body = parseAckBody(raw);
   if (body === null) return json({ error: "invalid body" }, 400);
-  if (!(await verifyAckToken(secret, alertId, body.uid, body.token))) return json({ error: "forbidden" }, 403);
+  if (!(await verifyAckToken(secret, alertId, body.uid, body.token)))
+    return json({ error: "forbidden" }, 403);
 
-  const row = await db.prepare("SELECT status FROM alerts WHERE id = ? AND uid = ?").bind(alertId, body.uid).first<{ status: string }>();
+  const row = await db
+    .prepare("SELECT status FROM alerts WHERE id = ? AND uid = ?")
+    .bind(alertId, body.uid)
+    .first<{ status: string }>();
   let deleted = false;
   if (row !== null) {
-    await db.prepare("DELETE FROM alerts WHERE id = ? AND uid = ?").bind(alertId, body.uid).run();
+    await db
+      .prepare("DELETE FROM alerts WHERE id = ? AND uid = ?")
+      .bind(alertId, body.uid)
+      .run();
     deleted = true;
     if (row.status === "pending") await scheduler.cancel(alertId);
   }
 
   let subscriptionRemoved = false;
   if (body.endpoint !== null) {
-    const pending = await db.prepare("SELECT 1 FROM alerts WHERE uid = ? AND status = 'pending' LIMIT 1").bind(body.uid).first();
+    const pending = await db
+      .prepare(
+        "SELECT 1 FROM alerts WHERE uid = ? AND status = 'pending' LIMIT 1",
+      )
+      .bind(body.uid)
+      .first();
     if (pending === null) {
-      const result = await db.prepare("DELETE FROM push_subscriptions WHERE uid = ? AND endpoint = ?").bind(body.uid, body.endpoint).run();
+      const result = await db
+        .prepare(
+          "DELETE FROM push_subscriptions WHERE uid = ? AND endpoint = ?",
+        )
+        .bind(body.uid, body.endpoint)
+        .run();
       subscriptionRemoved = result.meta.changes > 0;
     }
   }

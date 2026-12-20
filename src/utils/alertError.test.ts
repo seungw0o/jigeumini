@@ -1,10 +1,16 @@
 import { describe, expect, it } from "vitest";
 import { PushError } from "@/apis/push/client";
-import { ALERT_FAILED_MESSAGE, ALERT_LIMIT_MESSAGE, alertErrorMessage } from "@/utils/alertError";
+import {
+  ALERT_FAILED_MESSAGE,
+  ALERT_LIMIT_MESSAGE,
+  alertErrorMessage,
+} from "@/utils/alertError";
 
 describe("alertErrorMessage", () => {
   it("maps the Worker's pending-alert limit to the limit message", () => {
-    expect(alertErrorMessage(new PushError(409, "alerts limit reached"))).toBe(ALERT_LIMIT_MESSAGE);
+    expect(alertErrorMessage(new PushError(409, "alerts limit reached"))).toBe(
+      ALERT_LIMIT_MESSAGE,
+    );
   });
 
   it.each([

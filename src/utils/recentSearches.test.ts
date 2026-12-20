@@ -91,7 +91,13 @@ describe("recentSearches store", () => {
       null,
     ]);
     expect(parseRecentSearches(raw)).toEqual([
-      { id: "ok", name: "정상", address: "", category: "", position: { lat: 1, lng: 2 } },
+      {
+        id: "ok",
+        name: "정상",
+        address: "",
+        category: "",
+        position: { lat: 1, lng: 2 },
+      },
     ]);
   });
 

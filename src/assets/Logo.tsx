@@ -1,4 +1,8 @@
-import { WORDMARK_QUESTION_PATH, WORDMARK_TEXT_PATH, WORDMARK_VIEWBOX } from "./wordmark";
+import {
+  WORDMARK_QUESTION_PATH,
+  WORDMARK_TEXT_PATH,
+  WORDMARK_VIEWBOX,
+} from "./wordmark";
 
 type Tone = "light" | "dark";
 
@@ -25,9 +29,17 @@ export function LogoMark({ size = 24, className }: LogoMarkProps) {
       focusable="false"
       className={className}
     >
-      <path d="M512 812C512 812 300 600 300 448A212 212 0 1 1 724 448C724 600 512 812 512 812Z" className={pin} />
+      <path
+        d="M512 812C512 812 300 600 300 448A212 212 0 1 1 724 448C724 600 512 812 512 812Z"
+        className={pin}
+      />
       <circle cx="512" cy="448" r="128" className={face} />
-      <path d="M512 448L568 388" strokeWidth={36} strokeLinecap="round" className={hand} />
+      <path
+        d="M512 448L568 388"
+        strokeWidth={36}
+        strokeLinecap="round"
+        className={hand}
+      />
       <circle cx="512" cy="448" r="24" className={hand} />
     </svg>
   );
@@ -61,7 +73,10 @@ export function Logo({ size = "md", tone = "light", className }: LogoProps) {
         focusable="false"
         className={`h-[0.91em] w-auto shrink-0 ${s.text}`}
       >
-        <path d={WORDMARK_TEXT_PATH} className={dark ? "fill-fg-inverse" : "fill-fg"} />
+        <path
+          d={WORDMARK_TEXT_PATH}
+          className={dark ? "fill-fg-inverse" : "fill-fg"}
+        />
         <path d={WORDMARK_QUESTION_PATH} className="fill-brand" />
       </svg>
     </span>

@@ -18,7 +18,9 @@ export function PlaceList({
   emptyText?: string;
 }) {
   if (places.length === 0) {
-    return emptyText ? <p className="px-gutter py-6 text-sm text-fg-muted">{emptyText}</p> : null;
+    return emptyText ? (
+      <p className="px-gutter py-6 text-sm text-fg-muted">{emptyText}</p>
+    ) : null;
   }
 
   const Icon = ICONS[icon];
@@ -36,9 +38,13 @@ export function PlaceList({
               <Icon size={18} />
             </span>
             <span className="min-w-0 flex-1">
-              <span className="block truncate text-sm font-semibold text-fg">{place.name}</span>
+              <span className="block truncate text-sm font-semibold text-fg">
+                {place.name}
+              </span>
               {place.address && (
-                <span className="block truncate text-xs text-fg-muted">{place.address}</span>
+                <span className="block truncate text-xs text-fg-muted">
+                  {place.address}
+                </span>
               )}
             </span>
             {place.distanceM !== undefined && !onRemove && (

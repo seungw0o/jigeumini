@@ -4,10 +4,28 @@ import { BellIcon, HistoryIcon, StarFilledIcon } from "@/assets/icons";
 export type ChipKey = "favorites" | "recentRoutes" | "alerts";
 
 // 모바일은 하단 탭에 알림이 있어, 알림 칩은 데스크톱에서만 보인다
-const CHIPS: { key: ChipKey; label: string; icon: ReactNode; desktopOnly?: boolean }[] = [
-  { key: "favorites", label: "즐겨찾기", icon: <StarFilledIcon size={16} className="text-brand" /> },
-  { key: "recentRoutes", label: "최근 경로", icon: <HistoryIcon size={16} strokeWidth={2.2} /> },
-  { key: "alerts", label: "알림", icon: <BellIcon size={16} />, desktopOnly: true },
+const CHIPS: {
+  key: ChipKey;
+  label: string;
+  icon: ReactNode;
+  desktopOnly?: boolean;
+}[] = [
+  {
+    key: "favorites",
+    label: "즐겨찾기",
+    icon: <StarFilledIcon size={16} className="text-brand" />,
+  },
+  {
+    key: "recentRoutes",
+    label: "최근 경로",
+    icon: <HistoryIcon size={16} strokeWidth={2.2} />,
+  },
+  {
+    key: "alerts",
+    label: "알림",
+    icon: <BellIcon size={16} />,
+    desktopOnly: true,
+  },
 ];
 
 export function CategoryChips({

@@ -1,6 +1,8 @@
 import type { MarginsResponse } from "./types";
 
-export async function fetchMargins(signal?: AbortSignal): Promise<MarginsResponse> {
+export async function fetchMargins(
+  signal?: AbortSignal,
+): Promise<MarginsResponse> {
   const base = process.env.NEXT_PUBLIC_COLLECTOR_URL;
   if (!base) throw new Error("NEXT_PUBLIC_COLLECTOR_URL is not set");
 

@@ -1,15 +1,32 @@
 import { describe, expect, test } from "vitest";
 import type { PlannedRoute } from "@/apis/live/types";
-import { alertRequestBody, alertsByRoute, base64UrlToBytes, type Alert } from "./client";
+import {
+  alertRequestBody,
+  alertsByRoute,
+  base64UrlToBytes,
+  type Alert,
+} from "./client";
 
-const stop = { name: "정류장", position: { lat: 36.35, lng: 127.38 }, nodeId: "8001318", arsId: "12345" };
+const stop = {
+  name: "정류장",
+  position: { lat: 36.35, lng: 127.38 },
+  nodeId: "8001318",
+  arsId: "12345",
+};
 const plan: PlannedRoute = {
   id: "l0",
   fare: 1500,
   transferCount: 0,
   totalSeconds: 1200,
   legs: [
-    { kind: "walk", seconds: 120, distanceM: 150, from: "출발", to: "정류장", path: [{ lat: 36.39, lng: 127.36 }] },
+    {
+      kind: "walk",
+      seconds: 120,
+      distanceM: 150,
+      from: "출발",
+      to: "정류장",
+      path: [{ lat: 36.39, lng: 127.36 }],
+    },
     {
       kind: "bus",
       routeNos: ["102"],
@@ -19,7 +36,10 @@ const plan: PlannedRoute = {
       stopCount: 8,
       board: stop,
       alight: stop,
-      path: [{ lat: 36.39, lng: 127.36 }, { lat: 36.35, lng: 127.38 }],
+      path: [
+        { lat: 36.39, lng: 127.36 },
+        { lat: 36.35, lng: 127.38 },
+      ],
     },
   ],
 };
@@ -43,7 +63,9 @@ describe("push client helpers", () => {
     expect([...base64UrlToBytes("-_8")]).toEqual([0xfb, 0xff]);
     expect([...base64UrlToBytes("AQID")]).toEqual([1, 2, 3]);
     // VAPID 공개키(비압축 P-256 점)는 65바이트, 0x04로 시작한다
-    const key = Buffer.from([4, ...new Array(64).fill(7)]).toString("base64url");
+    const key = Buffer.from([4, ...new Array(64).fill(7)]).toString(
+      "base64url",
+    );
     const bytes = base64UrlToBytes(key);
     expect(bytes.length).toBe(65);
     expect(bytes[0]).toBe(4);
@@ -54,7 +76,11 @@ describe("push client helpers", () => {
     expect(body.routeId).toBe("l0");
     expect(body.pairQuery).toBe("from=1,2&to=3,4");
     expect(body.plan.legs.map((leg) => leg.path)).toEqual([[], []]);
-    expect(body.plan.legs[1]).toMatchObject({ kind: "bus", routeNos: ["102"], board: stop });
+    expect(body.plan.legs[1]).toMatchObject({
+      kind: "bus",
+      routeNos: ["102"],
+      board: stop,
+    });
     expect(plan.legs[0].path).toHaveLength(1);
   });
 

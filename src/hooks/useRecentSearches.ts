@@ -18,7 +18,11 @@ export function useRecentSearches(): {
   removeRecent: (placeId: string) => void;
   clearRecent: () => void;
 } {
-  const recent = useSyncExternalStore(store.subscribe, store.getSnapshot, store.getServerSnapshot);
+  const recent = useSyncExternalStore(
+    store.subscribe,
+    store.getSnapshot,
+    store.getServerSnapshot,
+  );
   return {
     recent,
     addRecent: store.add,

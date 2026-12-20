@@ -23,7 +23,13 @@ type FavoriteRow = {
   created_at: string;
 };
 
-type FavoriteInput = { name: string; address: string; category: string; lat: number; lng: number };
+type FavoriteInput = {
+  name: string;
+  address: string;
+  category: string;
+  lat: number;
+  lng: number;
+};
 
 const PLACE_ID_RE = /^[A-Za-z0-9_.:-]{1,64}$/;
 const COLUMNS = "place_id, name, address, category, lat, lng, created_at";
@@ -48,11 +54,15 @@ function parsePlaceId(segment: string): string | null {
 }
 
 const isFiniteIn = (value: unknown, limit: number): value is number =>
-  typeof value === "number" && Number.isFinite(value) && value >= -limit && value <= limit;
+  typeof value === "number" &&
+  Number.isFinite(value) &&
+  value >= -limit &&
+  value <= limit;
 
 // 모르는 키는 무시하고 필요한 필드만 검사한다
 function parseInput(body: unknown): FavoriteInput | null {
-  if (typeof body !== "object" || body === null || Array.isArray(body)) return null;
+  if (typeof body !== "object" || body === null || Array.isArray(body))
+    return null;
   const { name, address, category, position } = body as Record<string, unknown>;
   if (typeof name !== "string") return null;
   const trimmed = name.trim();
@@ -65,19 +75,27 @@ function parseInput(body: unknown): FavoriteInput | null {
   return { name: trimmed, address, category, lat, lng };
 }
 
-async function readBody(request: Request): Promise<{ ok: true; text: string } | { ok: false; response: Response }> {
-  const tooLarge = () => ({ ok: false as const, response: json({ error: "body too large" }, 413) });
+async function readBody(
+  request: Request,
+): Promise<{ ok: true; text: string } | { ok: false; response: Response }> {
+  const tooLarge = () => ({
+    ok: false as const,
+    response: json({ error: "body too large" }, 413),
+  });
   const length = request.headers.get("Content-Length");
   // 선언된 길이가 크면 본문을 읽지 않는다
   if (length !== null && Number(length) > MAX_BODY_BYTES) return tooLarge();
   const text = await request.text();
-  if (new TextEncoder().encode(text).byteLength > MAX_BODY_BYTES) return tooLarge();
+  if (new TextEncoder().encode(text).byteLength > MAX_BODY_BYTES)
+    return tooLarge();
   return { ok: true, text };
 }
 
 async function listFavorites(db: D1Database, uid: string): Promise<Response> {
   const { results } = await db
-    .prepare(`SELECT ${COLUMNS} FROM favorites WHERE uid = ? ORDER BY created_at DESC, place_id ASC`)
+    .prepare(
+      `SELECT ${COLUMNS} FROM favorites WHERE uid = ? ORDER BY created_at DESC, place_id ASC`,
+    )
     .bind(uid)
     .all<FavoriteRow>();
   return json({ favorites: results.map(toPlace) });
@@ -130,7 +148,11 @@ async function putFavorite(
       placeId,
     )
     .run();
-  if (result.meta.changes === 0) return json({ error: "favorites limit reached", limit: FAVORITES_LIMIT }, 409);
+  if (result.meta.changes === 0)
+    return json(
+      { error: "favorites limit reached", limit: FAVORITES_LIMIT },
+      409,
+    );
 
   const row = await db
     .prepare(`SELECT ${COLUMNS} FROM favorites WHERE uid = ? AND place_id = ?`)
@@ -140,8 +162,15 @@ async function putFavorite(
   return json({ favorite: toPlace(row) });
 }
 
-async function deleteFavorite(db: D1Database, uid: string, placeId: string): Promise<Response> {
-  const result = await db.prepare("DELETE FROM favorites WHERE uid = ? AND place_id = ?").bind(uid, placeId).run();
+async function deleteFavorite(
+  db: D1Database,
+  uid: string,
+  placeId: string,
+): Promise<Response> {
+  const result = await db
+    .prepare("DELETE FROM favorites WHERE uid = ? AND place_id = ?")
+    .bind(uid, placeId)
+    .run();
   if (result.meta.changes === 0) return json({ error: "not found" }, 404);
   return new Response(null, { status: 204 });
 }
@@ -156,20 +185,25 @@ export async function handleFavorites(
   const isCollection = pathname === "/favorites";
   let segment = "";
   if (!isCollection) {
-    if (!pathname.startsWith("/favorites/")) return json({ error: "not found" }, 404);
+    if (!pathname.startsWith("/favorites/"))
+      return json({ error: "not found" }, 404);
     segment = pathname.slice("/favorites/".length);
     if (segment.includes("/")) return json({ error: "not found" }, 404);
   }
 
   const allowed = isCollection ? ["GET"] : ["PUT", "DELETE"];
-  if (!allowed.includes(request.method)) return json({ error: "method not allowed" }, 405);
+  if (!allowed.includes(request.method))
+    return json({ error: "method not allowed" }, 405);
 
   let auth;
   try {
     auth = await authenticate(request, projectIds, options);
   } catch (err) {
     // 토큰이나 헤더가 섞이지 않도록 메시지만 기록한다
-    console.error("auth key fetch failed:", err instanceof Error ? err.message : "unknown");
+    console.error(
+      "auth key fetch failed:",
+      err instanceof Error ? err.message : "unknown",
+    );
     return json({ error: "auth unavailable" }, 503);
   }
   if (!auth.ok) {
@@ -182,6 +216,13 @@ export async function handleFavorites(
 
   const placeId = parsePlaceId(segment);
   if (placeId === null) return json({ error: "invalid place id" }, 400);
-  if (request.method === "PUT") return putFavorite(request, db, auth.uid, placeId, options?.now ?? new Date());
+  if (request.method === "PUT")
+    return putFavorite(
+      request,
+      db,
+      auth.uid,
+      placeId,
+      options?.now ?? new Date(),
+    );
   return deleteFavorite(db, auth.uid, placeId);
 }

@@ -17,13 +17,20 @@ export function RoutesEmptyScreen() {
   const router = useRouter();
   const geo = useGeolocation(true);
   const { recent, addRecent, removeRecent } = useRecentSearches();
-  const [places, setPlaces] = useState<Ends>({ origin: null, destination: null });
+  const [places, setPlaces] = useState<Ends>({
+    origin: null,
+    destination: null,
+  });
   // RouteSearchBar는 onChange 직후 같은 이벤트에서 onSubmit을 부르므로 최신 값을 따로 들고 있는다
   const latest = useRef(places);
 
   function change(next: Ends) {
     const picked = [next.destination, next.origin].filter(
-      (p): p is Place => p !== null && p.id !== "current" && p.id !== latest.current.origin?.id && p.id !== latest.current.destination?.id,
+      (p): p is Place =>
+        p !== null &&
+        p.id !== "current" &&
+        p.id !== latest.current.origin?.id &&
+        p.id !== latest.current.destination?.id,
     );
     if (picked.length > 0) addRecent(...picked);
     latest.current = next;
@@ -33,7 +40,9 @@ export function RoutesEmptyScreen() {
   function submit() {
     const { origin, destination } = latest.current;
     if (!origin || !destination) return;
-    router.replace(`/routes?${routePairQuery({ origin: placeToRouteEnd(origin), destination: placeToRouteEnd(destination) })}`);
+    router.replace(
+      `/routes?${routePairQuery({ origin: placeToRouteEnd(origin), destination: placeToRouteEnd(destination) })}`,
+    );
   }
 
   return (
@@ -59,7 +68,10 @@ export function RoutesEmptyScreen() {
       >
         <div className="pt-3">
           <div className="mx-4 overflow-hidden rounded-lg bg-surface shadow-card">
-            <EmptyState title="출발지와 도착지를 검색해 주세요" message="대전·서울 시내버스 경로를 실시간 도착 정보로 찾아 드려요." />
+            <EmptyState
+              title="출발지와 도착지를 검색해 주세요"
+              message="대전·서울 시내버스 경로를 실시간 도착 정보로 찾아 드려요."
+            />
           </div>
         </div>
       </RoutesLayout>

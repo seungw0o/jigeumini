@@ -2,7 +2,12 @@ import "server-only";
 
 import { regionOf, seoulStopId } from "@/shared/region";
 import { getTransitRoutes } from "../kakao/kakao.server";
-import { matchStop, normalizeSeoulStopName, pickServedCandidate, sameNameCandidates } from "../matching";
+import {
+  matchStop,
+  normalizeSeoulStopName,
+  pickServedCandidate,
+  sameNameCandidates,
+} from "../matching";
 import { getSeoulArrivals, getSeoulStationsNear } from "../seoul/seoul.server";
 import { findNearbyStops } from "../tago/tago.server";
 import { stopKey, toPlannedRoutes } from "./plan";
@@ -21,7 +26,10 @@ const stopMemo = new Map<string, ResolvedStop | null>();
 const STOP_MEMO_LIMIT = 2000;
 const SEOUL_SEARCH_RADIUS_M = 200;
 
-export async function getRoutePlan(origin: RouteEnd, destination: RouteEnd): Promise<RoutePlan> {
+export async function getRoutePlan(
+  origin: RouteEnd,
+  destination: RouteEnd,
+): Promise<RoutePlan> {
   const result = await getTransitRoutes(
     {
       origin: origin.position,
@@ -33,7 +41,10 @@ export async function getRoutePlan(origin: RouteEnd, destination: RouteEnd): Pro
   );
   const routes = toPlannedRoutes(result, origin, destination);
 
-  const boards = new Map<string, { stops: PlannedStop[]; routeNos: string[] }>();
+  const boards = new Map<
+    string,
+    { stops: PlannedStop[]; routeNos: string[] }
+  >();
   for (const route of routes) {
     for (const leg of route.legs) {
       if (leg.kind !== "bus") continue;
@@ -60,27 +71,49 @@ export async function getRoutePlan(origin: RouteEnd, destination: RouteEnd): Pro
 
 function memoKey(stop: PlannedStop, routeNos: string[]): string {
   const key = stopKey(stop);
-  return regionOf(stop.position) === "seoul" ? `seoul|${key}|${[...routeNos].sort().join(",")}` : key;
+  return regionOf(stop.position) === "seoul"
+    ? `seoul|${key}|${[...routeNos].sort().join(",")}`
+    : key;
 }
 
-async function resolveStop(key: string, target: PlannedStop, routeNos: string[]): Promise<ResolvedStop | null> {
+async function resolveStop(
+  key: string,
+  target: PlannedStop,
+  routeNos: string[],
+): Promise<ResolvedStop | null> {
   const cached = stopMemo.get(key);
   if (cached !== undefined) return cached;
   const region = regionOf(target.position);
   let match: ResolvedStop | null = null;
   let complete = true;
   if (region === "daejeon") {
-    const found = matchStop(target, await findNearbyStops(target.position, { timeoutMs: 4000 }));
+    const found = matchStop(
+      target,
+      await findNearbyStops(target.position, { timeoutMs: 4000 }),
+    );
     match = found && { stopId: found.daejeonNodeId, arsId: found.arsId };
   } else if (region === "seoul") {
-    const stations = await getSeoulStationsNear(target.position, SEOUL_SEARCH_RADIUS_M);
+    const stations = await getSeoulStationsNear(
+      target.position,
+      SEOUL_SEARCH_RADIUS_M,
+    );
     const candidates = sameNameCandidates(
       target,
-      stations.map((s) => ({ stopId: seoulStopId(s.arsId), arsId: s.arsId, name: s.name, position: s.position })),
+      stations.map((s) => ({
+        stopId: seoulStopId(s.arsId),
+        arsId: s.arsId,
+        name: s.name,
+        position: s.position,
+      })),
       normalizeSeoulStopName,
     );
-    const picked = await pickServedCandidate(candidates, routeNos, (c) => getSeoulArrivals(c.arsId ?? ""));
-    match = picked.candidate && { stopId: picked.candidate.stopId, arsId: picked.candidate.arsId };
+    const picked = await pickServedCandidate(candidates, routeNos, (c) =>
+      getSeoulArrivals(c.arsId ?? ""),
+    );
+    match = picked.candidate && {
+      stopId: picked.candidate.stopId,
+      arsId: picked.candidate.arsId,
+    };
     complete = picked.complete;
   }
   if (!complete) return match;

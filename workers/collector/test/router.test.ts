@@ -27,11 +27,17 @@ const adminEnv = {
   },
 } as unknown as Env;
 const callAdmin = (path: string, init?: RequestInit) =>
-  worker.fetch!(new Request(`https://w.test${path}`, init) as never, adminEnv, ctx);
+  worker.fetch!(
+    new Request(`https://w.test${path}`, init) as never,
+    adminEnv,
+    ctx,
+  );
 
 describe("router CORS + /me", () => {
   // crypto.subtle.timingSafeEqual은 Workers 전용 확장이라 Node에서는 node:crypto 구현을 붙인다
-  const subtle = crypto.subtle as SubtleCrypto & { timingSafeEqual?: (a: Uint8Array, b: Uint8Array) => boolean };
+  const subtle = crypto.subtle as SubtleCrypto & {
+    timingSafeEqual?: (a: Uint8Array, b: Uint8Array) => boolean;
+  };
   beforeAll(() => {
     subtle.timingSafeEqual = (a, b) => timingSafeEqual(a, b);
   });
@@ -50,14 +56,19 @@ describe("router CORS + /me", () => {
     });
     expect(res.status).toBe(204);
     expect(res.headers.get("Access-Control-Allow-Origin")).toBe(ORIGIN);
-    expect(res.headers.get("Access-Control-Allow-Headers")).toContain("Authorization");
+    expect(res.headers.get("Access-Control-Allow-Headers")).toContain(
+      "Authorization",
+    );
     expect(res.headers.get("Vary")).toContain("Origin");
   });
 
   it("preflight from disallowed origin -> no ACAO", async () => {
     const res = await call("/me", {
       method: "OPTIONS",
-      headers: { Origin: "https://evil.example", "Access-Control-Request-Method": "GET" },
+      headers: {
+        Origin: "https://evil.example",
+        "Access-Control-Request-Method": "GET",
+      },
     });
     expect(res.headers.get("Access-Control-Allow-Origin")).toBeNull();
   });
@@ -70,7 +81,9 @@ describe("router CORS + /me", () => {
   });
 
   it("GET /me from disallowed origin -> 401 without ACAO", async () => {
-    const res = await call("/me", { headers: { Origin: "https://evil.example" } });
+    const res = await call("/me", {
+      headers: { Origin: "https://evil.example" },
+    });
     expect(res.status).toBe(401);
     expect(res.headers.get("Access-Control-Allow-Origin")).toBeNull();
   });
@@ -81,25 +94,35 @@ describe("router CORS + /me", () => {
   });
 
   it("GET /stats without admin token -> 403 + ACAO", async () => {
-    const res = await call("/stats?stop=8001234", { headers: { Origin: ORIGIN } });
+    const res = await call("/stats?stop=8001234", {
+      headers: { Origin: ORIGIN },
+    });
     expect(res.status).toBe(403);
     expect(await res.json()).toEqual({ error: "forbidden" });
     expect(res.headers.get("Access-Control-Allow-Origin")).toBe(ORIGIN);
   });
 
   it("GET /stats with a wrong admin token -> 403", async () => {
-    const res = await callAdmin("/stats?stop=8001234", { headers: { "x-admin-token": "wrong" } });
+    const res = await callAdmin("/stats?stop=8001234", {
+      headers: { "x-admin-token": "wrong" },
+    });
     expect(res.status).toBe(403);
   });
 
   it("GET /stats with admin token and bad stop -> 400", async () => {
-    const res = await callAdmin("/stats?stop=abc", { headers: { "x-admin-token": ADMIN_TOKEN } });
+    const res = await callAdmin("/stats?stop=abc", {
+      headers: { "x-admin-token": ADMIN_TOKEN },
+    });
     expect(res.status).toBe(400);
-    expect(await res.json()).toEqual({ error: "stop must be a 7-digit BUS_NODE_ID" });
+    expect(await res.json()).toEqual({
+      error: "stop must be a 7-digit BUS_NODE_ID",
+    });
   });
 
   it("GET /stats with admin token -> 200", async () => {
-    const res = await callAdmin("/stats?stop=8001234", { headers: { "x-admin-token": ADMIN_TOKEN } });
+    const res = await callAdmin("/stats?stop=8001234", {
+      headers: { "x-admin-token": ADMIN_TOKEN },
+    });
     expect(res.status).toBe(200);
   });
 
@@ -115,46 +138,67 @@ describe("router CORS + /me", () => {
   });
 
   it("OPTIONS /admin/kick -> 405 without ACAO", async () => {
-    const res = await call("/admin/kick", { method: "OPTIONS", headers: { Origin: ORIGIN } });
+    const res = await call("/admin/kick", {
+      method: "OPTIONS",
+      headers: { Origin: ORIGIN },
+    });
     expect(res.status).toBe(405);
     expect(res.headers.get("Access-Control-Allow-Origin")).toBeNull();
   });
 
   it("POST /admin/status without token -> 403 without ACAO", async () => {
-    const res = await call("/admin/status", { method: "POST", headers: { Origin: ORIGIN } });
+    const res = await call("/admin/status", {
+      method: "POST",
+      headers: { Origin: ORIGIN },
+    });
     expect(res.status).toBe(403);
     expect(res.headers.get("Access-Control-Allow-Origin")).toBeNull();
   });
 
   it("unknown /admin/* path -> 404 without ACAO, like before", async () => {
     for (const method of ["GET", "POST", "OPTIONS"]) {
-      const res = await call("/admin/other", { method, headers: { Origin: ORIGIN } });
+      const res = await call("/admin/other", {
+        method,
+        headers: { Origin: ORIGIN },
+      });
       expect(res.status).toBe(404);
       expect(res.headers.get("Access-Control-Allow-Origin")).toBeNull();
     }
   });
 
-  it.each(["PUT", "DELETE"])("preflight %s /favorites/123 from allowed origin -> 204 with CORS headers", async (method) => {
-    const res = await call("/favorites/123", {
-      method: "OPTIONS",
-      headers: {
-        Origin: ORIGIN,
-        "Access-Control-Request-Method": method,
-        "Access-Control-Request-Headers": "authorization, content-type",
-      },
-    });
-    expect(res.status).toBe(204);
-    expect(res.headers.get("Access-Control-Allow-Origin")).toBe(ORIGIN);
-    expect(res.headers.get("Access-Control-Allow-Methods")).toContain("PUT");
-    expect(res.headers.get("Access-Control-Allow-Methods")).toContain("DELETE");
-    expect(res.headers.get("Access-Control-Allow-Headers")).toContain("Authorization");
-    expect(res.headers.get("Access-Control-Allow-Headers")).toContain("Content-Type");
-  });
+  it.each(["PUT", "DELETE"])(
+    "preflight %s /favorites/123 from allowed origin -> 204 with CORS headers",
+    async (method) => {
+      const res = await call("/favorites/123", {
+        method: "OPTIONS",
+        headers: {
+          Origin: ORIGIN,
+          "Access-Control-Request-Method": method,
+          "Access-Control-Request-Headers": "authorization, content-type",
+        },
+      });
+      expect(res.status).toBe(204);
+      expect(res.headers.get("Access-Control-Allow-Origin")).toBe(ORIGIN);
+      expect(res.headers.get("Access-Control-Allow-Methods")).toContain("PUT");
+      expect(res.headers.get("Access-Control-Allow-Methods")).toContain(
+        "DELETE",
+      );
+      expect(res.headers.get("Access-Control-Allow-Headers")).toContain(
+        "Authorization",
+      );
+      expect(res.headers.get("Access-Control-Allow-Headers")).toContain(
+        "Content-Type",
+      );
+    },
+  );
 
   it("preflight /favorites/123 from disallowed origin -> no ACAO", async () => {
     const res = await call("/favorites/123", {
       method: "OPTIONS",
-      headers: { Origin: "https://evil.example", "Access-Control-Request-Method": "PUT" },
+      headers: {
+        Origin: "https://evil.example",
+        "Access-Control-Request-Method": "PUT",
+      },
     });
     expect(res.headers.get("Access-Control-Allow-Origin")).toBeNull();
   });

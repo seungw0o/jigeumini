@@ -1,7 +1,16 @@
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
-import { fixture, restoreAll, stubFetch, useTestKeys } from "../__fixtures__/fetch-stub";
+import {
+  fixture,
+  restoreAll,
+  stubFetch,
+  useTestKeys,
+} from "../__fixtures__/fetch-stub";
 import { toDaejeonNodeId, toDaejeonRouteCd } from "./ids";
-import { findNearbyStops, getRoutesThroughStop, searchStopsByName } from "./tago.server";
+import {
+  findNearbyStops,
+  getRoutesThroughStop,
+  searchStopsByName,
+} from "./tago.server";
 
 beforeEach(useTestKeys);
 afterEach(restoreAll);
@@ -43,7 +52,7 @@ describe("searchStopsByName", () => {
     expect(stops[0].nodeId).toBe("DJB8001318");
   });
 
-  test("empty result (live fixture: items is \"\")", async () => {
+  test('empty result (live fixture: items is "")', async () => {
     stubFetch(() => ({ body: fixture("tago-byname-empty.json") }));
     expect(await searchStopsByName("없는정류장이름xyz")).toEqual([]);
   });
@@ -73,7 +82,10 @@ describe("getRoutesThroughStop (live fixture: DJB8001318)", () => {
     });
 
     const bus1 = routes.find((route) => route.routeNo === "1");
-    expect(bus1).toMatchObject({ routeType: "village", routeTypeLabel: "마을버스" });
+    expect(bus1).toMatchObject({
+      routeType: "village",
+      routeTypeLabel: "마을버스",
+    });
   });
 });
 

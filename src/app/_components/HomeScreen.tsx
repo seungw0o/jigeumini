@@ -1,11 +1,6 @@
 "use client";
 
-import {
-  useMemo,
-  useRef,
-  useState,
-  type ReactNode,
-} from "react";
+import { useMemo, useRef, useState, type ReactNode } from "react";
 import { flushSync } from "react-dom";
 import { useRouter } from "next/navigation";
 import { Logo } from "@/assets/Logo";
@@ -15,7 +10,10 @@ import { MapView, type MapMarker } from "@/components/MapView";
 import { PlaceList } from "@/components/PlaceList";
 import { PlaceSummary } from "@/components/PlaceSummary";
 import { RouteSearchBar } from "@/components/RouteSearchBar";
-import { LocationDeniedState, OutsideServiceAreaState } from "@/components/StateViews";
+import {
+  LocationDeniedState,
+  OutsideServiceAreaState,
+} from "@/components/StateViews";
 import { useFavorites } from "@/apis/queries/useFavorites.query";
 import { FAVORITES_LIMIT } from "@/utils/favorites";
 import { useGeolocation } from "@/hooks/useGeolocation";
@@ -29,9 +27,14 @@ import { BottomTabBar, type TabKey } from "./BottomTabBar";
 import { CategoryChips, type ChipKey } from "./CategoryChips";
 import { MainSearchBar } from "./MainSearchBar";
 
-
 function currentPlace(position: LatLng): Place {
-  return { id: "current", name: "현재 위치", address: "", category: "현재 위치", position };
+  return {
+    id: "current",
+    name: "현재 위치",
+    address: "",
+    category: "현재 위치",
+    position,
+  };
 }
 
 const SHEET_SNAPS = [0.2, 0.45, 0.85];
@@ -88,7 +91,9 @@ export function HomeScreen() {
         : null;
 
   // undefined = 아직 고르지 않음: 위치를 알면 "현재 위치"가 기본 출발지다
-  const [originChoice, setOrigin] = useState<Place | null | undefined>(undefined);
+  const [originChoice, setOrigin] = useState<Place | null | undefined>(
+    undefined,
+  );
   const defaultOrigin = livePosition ? currentPlace(livePosition) : null;
   const origin = originChoice === undefined ? defaultOrigin : originChoice;
   const [destination, setDestination] = useState<Place | null>(null);
@@ -105,7 +110,8 @@ export function HomeScreen() {
   // 즐겨찾기는 서버(D1), 최근 검색은 localStorage에 유지
   const { favorites, isFavorite, toggleFavorite } = useFavorites();
   const { recent, addRecent, removeRecent, clearRecent } = useRecentSearches();
-  const { recentRoutes, removeRecentRoute, clearRecentRoutes } = useRecentRoutes();
+  const { recentRoutes, removeRecentRoute, clearRecentRoutes } =
+    useRecentRoutes();
   const recentRouteItems = useMemo<Place[]>(
     () =>
       recentRoutes.map((r) => ({
@@ -122,10 +128,16 @@ export function HomeScreen() {
 
   const baseMarkers = useMemo<MapMarker[]>(() => {
     const list: MapMarker[] = [];
-    if (livePosition) list.push({ id: "current", position: livePosition, tone: "current" });
+    if (livePosition)
+      list.push({ id: "current", position: livePosition, tone: "current" });
     for (const fav of favorites) {
       if (fav.id === pinnedPlace?.id) continue;
-      list.push({ id: `fav-${fav.id}`, position: fav.position, label: fav.name, tone: "favorite" });
+      list.push({
+        id: `fav-${fav.id}`,
+        position: fav.position,
+        label: fav.name,
+        tone: "favorite",
+      });
     }
     if (pinnedPlace) {
       list.push({
@@ -143,7 +155,12 @@ export function HomeScreen() {
     if (!routeMode) return baseMarkers;
     const pins: MapMarker[] = [];
     if (originChoice && originChoice.id !== "current") {
-      pins.push({ id: `origin-${originChoice.id}`, position: originChoice.position, label: originChoice.name, tone: "origin" });
+      pins.push({
+        id: `origin-${originChoice.id}`,
+        position: originChoice.position,
+        label: originChoice.name,
+        tone: "origin",
+      });
     }
     if (destination) {
       pins.push({
@@ -157,13 +174,20 @@ export function HomeScreen() {
   }, [baseMarkers, routeMode, originChoice, destination]);
 
   const routeFocusPlace =
-    [destination, originChoice].find((p) => p && p.id !== "current" && p.id === routeFocus?.id) ?? null;
-  const focus = routeMode ? routeFocusPlace?.position : (selectedPlace?.position ?? cityFocus ?? undefined);
+    [destination, originChoice].find(
+      (p) => p && p.id !== "current" && p.id === routeFocus?.id,
+    ) ?? null;
+  const focus = routeMode
+    ? routeFocusPlace?.position
+    : (selectedPlace?.position ?? cityFocus ?? undefined);
 
   function update(next: { origin: Place | null; destination: Place | null }) {
     const picked = [next.origin, next.destination].filter(
       (p): p is Place =>
-        p !== null && p.id !== "current" && p.id !== origin?.id && p.id !== destination?.id,
+        p !== null &&
+        p.id !== "current" &&
+        p.id !== origin?.id &&
+        p.id !== destination?.id,
     );
     if (picked.length > 0) addRecent(...picked);
     const newest = [next.destination, next.origin].find(
@@ -200,8 +224,12 @@ export function HomeScreen() {
     const pinned = [
       fav,
       pinnedPlace?.id === id ? pinnedPlace : undefined,
-      originChoice && `origin-${originChoice.id}` === id ? originChoice : undefined,
-      destination && `destination-${destination.id}` === id ? destination : undefined,
+      originChoice && `origin-${originChoice.id}` === id
+        ? originChoice
+        : undefined,
+      destination && `destination-${destination.id}` === id
+        ? destination
+        : undefined,
     ].find((p) => p !== undefined);
     if (pinned) openPlace(pinned);
   }
@@ -214,7 +242,9 @@ export function HomeScreen() {
   // 길찾기 입력 화면을 열고 비어 있는 칸에 커서를 둔다
   function openRouteInput(label: "출발지" | "도착지") {
     flushSync(() => setRouteMode(true));
-    headerRef.current?.querySelector<HTMLInputElement>(`input[aria-label="${label}"]`)?.focus();
+    headerRef.current
+      ?.querySelector<HTMLInputElement>(`input[aria-label="${label}"]`)
+      ?.focus();
   }
 
   function focusOriginInput() {
@@ -280,10 +310,18 @@ export function HomeScreen() {
       />
     );
   } else if (locationState === "outside") {
-    sheetContent = <OutsideServiceAreaState onMoveTo={(region: Region) => setCityFocus(REGION_CENTERS[region])} />;
+    sheetContent = (
+      <OutsideServiceAreaState
+        onMoveTo={(region: Region) => setCityFocus(REGION_CENTERS[region])}
+      />
+    );
   } else if (view === "favorites") {
     sheetContent = (
-      <SheetSection title="즐겨찾기" count={favorites.length} limit={FAVORITES_LIMIT}>
+      <SheetSection
+        title="즐겨찾기"
+        count={favorites.length}
+        limit={FAVORITES_LIMIT}
+      >
         <PlaceList
           places={favorites}
           onSelect={openPlace}
@@ -355,7 +393,11 @@ export function HomeScreen() {
 
   const expandedSheet = Boolean(selectedPlace) || locationState !== null;
   const initialSnap = expandedSheet ? 1 : 0;
-  const sheetKey = selectedPlace ? `place-${selectedPlace.id}-${placeOpenCount}` : locationState ? "location" : "idle";
+  const sheetKey = selectedPlace
+    ? `place-${selectedPlace.id}-${placeOpenCount}`
+    : locationState
+      ? "location"
+      : "idle";
 
   return (
     <div>

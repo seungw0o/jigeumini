@@ -31,15 +31,22 @@ function toEnd(value: unknown): RouteEnd | null {
   if (typeof value !== "object" || value === null) return null;
   const v = value as Record<string, unknown>;
   const pos = v.position as Record<string, unknown> | null | undefined;
-  if (typeof v.name !== "string" || typeof pos !== "object" || pos === null) return null;
+  if (typeof v.name !== "string" || typeof pos !== "object" || pos === null)
+    return null;
   if (typeof pos.lat !== "number" || typeof pos.lng !== "number") return null;
   const position = parseCoord(`${pos.lat},${pos.lng}`);
   return position ? { name: v.name, position } : null;
 }
 
 function toRecentRoute(pair: RoutePair): RecentRoute {
-  const origin = { name: pair.origin.name, position: { ...pair.origin.position } };
-  const destination = { name: pair.destination.name, position: { ...pair.destination.position } };
+  const origin = {
+    name: pair.origin.name,
+    position: { ...pair.origin.position },
+  };
+  const destination = {
+    name: pair.destination.name,
+    position: { ...pair.destination.position },
+  };
   return { id: recentRouteId({ origin, destination }), origin, destination };
 }
 
@@ -69,17 +76,24 @@ export function parseRecentRoutes(raw: string | null): RecentRoute[] {
     if (typeof item !== "object" || item === null) continue;
     const origin = toEnd((item as Record<string, unknown>).origin);
     const destination = toEnd((item as Record<string, unknown>).destination);
-    if (origin && destination) list.push(toRecentRoute({ origin, destination }));
+    if (origin && destination)
+      list.push(toRecentRoute({ origin, destination }));
   }
   return dedupeAndCap(list);
 }
 
-export function addRecentRoute(list: RecentRoute[], pair: RoutePair): RecentRoute[] {
+export function addRecentRoute(
+  list: RecentRoute[],
+  pair: RoutePair,
+): RecentRoute[] {
   const fresh = toRecentRoute(pair);
   return dedupeAndCap([fresh, ...list.filter((r) => r.id !== fresh.id)]);
 }
 
-export function removeRecentRoute(list: RecentRoute[], id: string): RecentRoute[] {
+export function removeRecentRoute(
+  list: RecentRoute[],
+  id: string,
+): RecentRoute[] {
   return list.filter((r) => r.id !== id);
 }
 
@@ -147,10 +161,12 @@ export function createLocalRecentRoutesStore(
       const onStorage = (e: StorageEvent) => {
         if (e.key === RECENT_ROUTES_KEY || e.key === null) listener();
       };
-      if (typeof window !== "undefined") window.addEventListener("storage", onStorage);
+      if (typeof window !== "undefined")
+        window.addEventListener("storage", onStorage);
       return () => {
         listeners.delete(listener);
-        if (typeof window !== "undefined") window.removeEventListener("storage", onStorage);
+        if (typeof window !== "undefined")
+          window.removeEventListener("storage", onStorage);
       };
     },
     getServerSnapshot: () => SERVER_SNAPSHOT,

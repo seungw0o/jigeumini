@@ -38,7 +38,10 @@ export function RoutesToolbar({
             </option>
           ))}
         </select>
-        <ChevronDownIcon size={16} className="pointer-events-none absolute right-2 text-fg-muted" />
+        <ChevronDownIcon
+          size={16}
+          className="pointer-events-none absolute right-2 text-fg-muted"
+        />
       </label>
     </div>
   );

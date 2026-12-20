@@ -1,6 +1,13 @@
 "use client";
 
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode, type PointerEvent } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+  type PointerEvent,
+} from "react";
 
 interface BottomSheetProps {
   children: ReactNode;
@@ -30,10 +37,15 @@ export function BottomSheet({
 }: BottomSheetProps) {
   const [snap, setSnap] = useState(initialSnap);
   const [dragHeight, setDragHeight] = useState<number | null>(null);
-  const drag = useRef<{ startY: number; startH: number; moved: boolean } | null>(null);
+  const drag = useRef<{
+    startY: number;
+    startH: number;
+    moved: boolean;
+  } | null>(null);
   const sheetRef = useRef<HTMLElement>(null);
 
-  const height = dragHeight !== null ? `${dragHeight}px` : `${snaps[snap] * 100}dvh`;
+  const height =
+    dragHeight !== null ? `${dragHeight}px` : `${snaps[snap] * 100}dvh`;
   const dragging = dragHeight !== null;
 
   // 지도 컨트롤(현재 위치 버튼)이 시트 바로 위에 뜨도록 높이를 문서 루트 변수로 알린다 (MapLayout이 읽음).
@@ -42,7 +54,10 @@ export function BottomSheet({
     const root = document.documentElement.style;
     root.setProperty("--map-sheet-h", height);
     root.setProperty("--map-sheet-offset", `${bottomOffset}px`);
-    root.setProperty("--map-sheet-motion", dragging ? "0ms" : "var(--motion-sheet)");
+    root.setProperty(
+      "--map-sheet-motion",
+      dragging ? "0ms" : "var(--motion-sheet)",
+    );
   }, [height, bottomOffset, dragging]);
 
   useEffect(
@@ -59,7 +74,11 @@ export function BottomSheet({
     const el = sheetRef.current;
     if (!el) return;
     e.currentTarget.setPointerCapture(e.pointerId);
-    drag.current = { startY: e.clientY, startH: el.getBoundingClientRect().height, moved: false };
+    drag.current = {
+      startY: e.clientY,
+      startH: el.getBoundingClientRect().height,
+      moved: false,
+    };
   }
 
   function onPointerMove(e: PointerEvent<HTMLButtonElement>) {
@@ -69,7 +88,12 @@ export function BottomSheet({
     if (Math.abs(dy) > 4) d.moved = true;
     if (!d.moved) return;
     const vh = window.innerHeight;
-    setDragHeight(Math.min(Math.max(d.startH + dy, vh * snaps[0] * 0.6), vh * snaps[snaps.length - 1]));
+    setDragHeight(
+      Math.min(
+        Math.max(d.startH + dy, vh * snaps[0] * 0.6),
+        vh * snaps[snaps.length - 1],
+      ),
+    );
   }
 
   function onPointerUp() {
@@ -90,15 +114,23 @@ export function BottomSheet({
     setDragHeight(null);
   }
 
-  const safeArea = bottomOffset === 0 ? "pb-[env(safe-area-inset-bottom)] lg:pb-0" : "";
+  const safeArea =
+    bottomOffset === 0 ? "pb-[env(safe-area-inset-bottom)] lg:pb-0" : "";
 
   return (
     <section
       ref={sheetRef}
       aria-label={label}
-      style={{ "--sheet-h": height, "--sheet-offset": `${bottomOffset}px` } as CSSProperties}
+      style={
+        {
+          "--sheet-h": height,
+          "--sheet-offset": `${bottomOffset}px`,
+        } as CSSProperties
+      }
       className={`fixed inset-x-0 bottom-(--sheet-offset) z-30 flex h-(--sheet-h) flex-col overflow-hidden rounded-t-lg bg-surface shadow-sheet ${
-        dragHeight === null ? "transition-[height] duration-(--motion-sheet) ease-sheet" : ""
+        dragHeight === null
+          ? "transition-[height] duration-(--motion-sheet) ease-sheet"
+          : ""
       } lg:static lg:z-auto lg:h-auto lg:min-h-0 lg:flex-1 lg:overflow-visible lg:rounded-none lg:shadow-none ${className}`}
     >
       <button
@@ -112,8 +144,16 @@ export function BottomSheet({
       >
         <span className="h-1 w-9 rounded-full bg-border-strong" />
       </button>
-      <div className={`min-h-0 flex-1 overflow-y-auto overscroll-contain ${footer ? "" : safeArea}`}>{children}</div>
-      {footer && <div className={`shrink-0 bg-surface shadow-bar ${safeArea}`}>{footer}</div>}
+      <div
+        className={`min-h-0 flex-1 overflow-y-auto overscroll-contain ${footer ? "" : safeArea}`}
+      >
+        {children}
+      </div>
+      {footer && (
+        <div className={`shrink-0 bg-surface shadow-bar ${safeArea}`}>
+          {footer}
+        </div>
+      )}
     </section>
   );
 }

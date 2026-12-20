@@ -1,10 +1,18 @@
 import { describe, expect, test } from "vitest";
-import type { MarginBucket, MarginsResponse, StopMargin } from "@/apis/margins/types";
+import type {
+  MarginBucket,
+  MarginsResponse,
+  StopMargin,
+} from "@/apis/margins/types";
 import { pickMarginMinutes } from "./margin";
 
 const ZERO_EARLY = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
 
-const bucket = (leadMin: MarginBucket["leadMin"], n: number, p10Sec: number): MarginBucket => ({
+const bucket = (
+  leadMin: MarginBucket["leadMin"],
+  n: number,
+  p10Sec: number,
+): MarginBucket => ({
   leadMin,
   n,
   p10Sec,
@@ -50,12 +58,15 @@ describe("pickMarginMinutes", () => {
     const thin = margins(stop({ p10Sec: -383, byLead: [bucket(5, 29, -30)] }));
     expect(pickMarginMinutes("S1", 6 * 60, thin)).toBe(5);
 
-    const missing = margins(stop({ p10Sec: -79, byLead: [bucket(3, 50, -30)] }));
+    const missing = margins(
+      stop({ p10Sec: -79, byLead: [bucket(3, 50, -30)] }),
+    );
     expect(pickMarginMinutes("S1", 6 * 60, missing)).toBe(2);
   });
 
   test("converts P10 seconds to clamped whole minutes", () => {
-    const withP10 = (p10Sec: number) => pickMarginMinutes("S1", 3 * 60, margins(stop({ p10Sec, byLead: [] })));
+    const withP10 = (p10Sec: number) =>
+      pickMarginMinutes("S1", 3 * 60, margins(stop({ p10Sec, byLead: [] })));
     expect(withP10(-24)).toBe(1);
     expect(withP10(-79)).toBe(2);
     expect(withP10(-300)).toBe(5);

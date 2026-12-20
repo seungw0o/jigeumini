@@ -37,8 +37,16 @@ function focusBox(p: LatLng): LatLng[] {
 
 export function MapView(props: MapViewProps) {
   return (
-    <div role="region" aria-label={props.label} className="absolute inset-0 overflow-hidden bg-map-ground">
-      {KAKAO_KEY ? <KakaoMap {...props} appKey={KAKAO_KEY} /> : <PlaceholderMap {...props} />}
+    <div
+      role="region"
+      aria-label={props.label}
+      className="absolute inset-0 overflow-hidden bg-map-ground"
+    >
+      {KAKAO_KEY ? (
+        <KakaoMap {...props} appKey={KAKAO_KEY} />
+      ) : (
+        <PlaceholderMap {...props} />
+      )}
     </div>
   );
 }
@@ -47,14 +55,21 @@ function escapeHtml(s: string): string {
   return s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 }
 
-function bubbleHtml(label: string, color: string, fg = "var(--color-fg-inverse)"): string {
+function bubbleHtml(
+  label: string,
+  color: string,
+  fg = "var(--color-fg-inverse)",
+): string {
   return `<div style="padding-bottom:6px;filter:var(--elevation-marker)"><div style="display:flex;align-items:center;height:22px;padding:0 6px;border:2px solid var(--color-surface);border-radius:var(--radius-sm);background:${color};color:${fg};font:700 var(--text-xs)/1 ${FONT};white-space:nowrap">${escapeHtml(
     label,
   )}</div></div>`;
 }
 
 function pinHtml(tone: "origin" | "destination"): string {
-  const color = tone === "origin" ? "var(--color-map-origin)" : "var(--color-map-destination)";
+  const color =
+    tone === "origin"
+      ? "var(--color-map-origin)"
+      : "var(--color-map-destination)";
   const text = tone === "origin" ? "출발" : "도착";
   return `<div style="position:relative;width:30px;height:40px;filter:var(--elevation-pin)"><svg width="30" height="40" viewBox="0 0 30 40" aria-hidden="true" style="display:block"><path d="M15 38.6C15 38.6 2 24.6 2 15a13 13 0 0 1 26 0c0 9.6-13 23.6-13 23.6Z" fill="${color}" stroke="var(--color-surface)" stroke-width="2" stroke-linejoin="round"/></svg><span style="position:absolute;inset:0 0 auto;height:30px;display:flex;align-items:center;justify-content:center;color:var(--color-fg-inverse);font:700 var(--text-2xs)/1 ${FONT};letter-spacing:-0.04em">${text}</span></div>`;
 }
@@ -64,7 +79,10 @@ function dotHtml(tone: "stop" | "transfer" | "current"): string {
     return `<span style="display:flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:9999px;background:color-mix(in srgb,var(--color-map-current) 18%,transparent)"><span style="display:block;width:14px;height:14px;border-radius:9999px;background:var(--color-map-current);border:3px solid var(--color-surface);box-shadow:var(--shadow-float)"></span></span>`;
   }
   const size = tone === "transfer" ? 12 : 10;
-  const border = tone === "transfer" ? "3px solid var(--color-fg)" : "2.5px solid var(--color-fg-secondary)";
+  const border =
+    tone === "transfer"
+      ? "3px solid var(--color-fg)"
+      : "2.5px solid var(--color-fg-secondary)";
   return `<span style="display:block;box-sizing:border-box;width:${size}px;height:${size}px;border-radius:9999px;background:var(--color-surface);border:${border}"></span>`;
 }
 
@@ -96,14 +114,19 @@ const MARKER_Z: Record<MarkerTone, number> = {
 };
 
 function pathMidpoint(points: LatLng[]): LatLng {
-  const seg = points.slice(1).map((p, i) => Math.hypot(p.lat - points[i].lat, p.lng - points[i].lng));
+  const seg = points
+    .slice(1)
+    .map((p, i) => Math.hypot(p.lat - points[i].lat, p.lng - points[i].lng));
   let rest = seg.reduce((a, b) => a + b, 0) / 2;
   for (let i = 0; i < seg.length; i++) {
     if (rest <= seg[i]) {
       const t = seg[i] ? rest / seg[i] : 0;
       const a = points[i];
       const b = points[i + 1];
-      return { lat: a.lat + (b.lat - a.lat) * t, lng: a.lng + (b.lng - a.lng) * t };
+      return {
+        lat: a.lat + (b.lat - a.lat) * t,
+        lng: a.lng + (b.lng - a.lng) * t,
+      };
     }
     rest -= seg[i];
   }
@@ -112,7 +135,10 @@ function pathMidpoint(points: LatLng[]): LatLng {
 
 // 현재 위치 점과 정류장 점은 누를 것이 없어 버튼으로 만들지 않는다
 const isTappable = (m: MapMarker) =>
-  m.tone === "place" || m.tone === "favorite" || m.tone === "origin" || m.tone === "destination";
+  m.tone === "place" ||
+  m.tone === "favorite" ||
+  m.tone === "origin" ||
+  m.tone === "destination";
 // 즐겨찾기는 항상 깔려 있어서, 화면 맞춤에 넣으면 열 때마다 지도가 저장한 곳 전부로 축소된다
 const fitPoints = (paths: MapPath[], markers: MapMarker[]) => [
   ...paths.flatMap((p) => p.points),
@@ -210,7 +236,10 @@ function PlaceholderMap({
           fill="none"
         />
         <g stroke="var(--color-map-road)" fill="none" strokeLinecap="round">
-          <path d="M-20 380L1020 470M420 -20L560 1020M-20 880L1020 820" strokeWidth="16" />
+          <path
+            d="M-20 380L1020 470M420 -20L560 1020M-20 880L1020 820"
+            strokeWidth="16"
+          />
           <path
             d="M-20 180L1020 230M180 -20L240 1020M760 -20L700 1020M-20 600L1020 660M300 300L640 540L980 300"
             strokeWidth="8"
@@ -226,13 +255,29 @@ function PlaceholderMap({
         <svg className="absolute inset-0 size-full" aria-hidden="true">
           <g fill="none" strokeLinecap="round" strokeLinejoin="round">
             {walks.map((p, i) => (
-              <polyline key={`w${i}`} points={toPoints(p)} stroke={p.color} strokeWidth={4} strokeDasharray="0.1 7" />
+              <polyline
+                key={`w${i}`}
+                points={toPoints(p)}
+                stroke={p.color}
+                strokeWidth={4}
+                strokeDasharray="0.1 7"
+              />
             ))}
             {buses.map((p, i) => (
-              <polyline key={`c${i}`} points={toPoints(p)} stroke="var(--color-surface)" strokeWidth={10} />
+              <polyline
+                key={`c${i}`}
+                points={toPoints(p)}
+                stroke="var(--color-surface)"
+                strokeWidth={10}
+              />
             ))}
             {buses.map((p, i) => (
-              <polyline key={`b${i}`} points={toPoints(p)} stroke={p.color} strokeWidth={7} />
+              <polyline
+                key={`b${i}`}
+                points={toPoints(p)}
+                stroke={p.color}
+                strokeWidth={7}
+              />
             ))}
           </g>
         </svg>
@@ -248,7 +293,9 @@ function PlaceholderMap({
                 key={`l${i}`}
                 className="absolute -translate-y-full"
                 style={{ left: q.x, top: q.y, zIndex: 2 }}
-                dangerouslySetInnerHTML={{ __html: bubbleHtml(p.label, p.color, p.labelColor) }}
+                dangerouslySetInnerHTML={{
+                  __html: bubbleHtml(p.label, p.color, p.labelColor),
+                }}
               />
             );
           })}
@@ -256,7 +303,11 @@ function PlaceholderMap({
             const q = project!(m.position);
             const pin = m.tone === "origin" || m.tone === "destination";
             const selected = m.tone === "place" && m.id === selectedId;
-            const style = { left: q.x, top: q.y, zIndex: MARKER_Z[m.tone] + (selected ? 10 : 0) };
+            const style = {
+              left: q.x,
+              top: q.y,
+              zIndex: MARKER_Z[m.tone] + (selected ? 10 : 0),
+            };
             if (onMarkerClick && isTappable(m)) {
               return (
                 <button
@@ -266,13 +317,19 @@ function PlaceholderMap({
                   aria-label={placeLabel(m)}
                   aria-pressed={selected}
                   className={`pointer-events-auto absolute -translate-x-1/2 ${
-                    pin ? "-translate-y-full" : "flex size-10 -translate-y-1/2 items-center justify-center rounded-full"
+                    pin
+                      ? "-translate-y-full"
+                      : "flex size-10 -translate-y-1/2 items-center justify-center rounded-full"
                   }`}
                   style={style}
                 >
                   <span
                     className="contents"
-                    dangerouslySetInnerHTML={{ __html: markerHtml(m.tone) + (selected && m.label ? pillHtml(m.label) : "") }}
+                    dangerouslySetInnerHTML={{
+                      __html:
+                        markerHtml(m.tone) +
+                        (selected && m.label ? pillHtml(m.label) : ""),
+                    }}
                   />
                 </button>
               );
@@ -296,9 +353,18 @@ function PlaceholderMap({
   );
 }
 
-interface KakaoLatLng { getLat(): number; getLng(): number }
+interface KakaoLatLng {
+  getLat(): number;
+  getLng(): number;
+}
 interface KakaoMapInstance {
-  setBounds(b: unknown, top?: number, right?: number, bottom?: number, left?: number): void;
+  setBounds(
+    b: unknown,
+    top?: number,
+    right?: number,
+    bottom?: number,
+    left?: number,
+  ): void;
   setCenter(p: KakaoLatLng): void;
   relayout(): void;
 }
@@ -306,12 +372,21 @@ interface KakaoMaps {
   load(cb: () => void): void;
   LatLng: new (lat: number, lng: number) => KakaoLatLng;
   LatLngBounds: new () => { extend(p: KakaoLatLng): void };
-  Map: new (el: HTMLElement, opts: { center: KakaoLatLng; level: number }) => KakaoMapInstance;
-  Polyline: new (opts: Record<string, unknown>) => { setMap(m: KakaoMapInstance | null): void };
-  CustomOverlay: new (opts: Record<string, unknown>) => { setMap(m: KakaoMapInstance | null): void };
+  Map: new (
+    el: HTMLElement,
+    opts: { center: KakaoLatLng; level: number },
+  ) => KakaoMapInstance;
+  Polyline: new (opts: Record<string, unknown>) => {
+    setMap(m: KakaoMapInstance | null): void;
+  };
+  CustomOverlay: new (opts: Record<string, unknown>) => {
+    setMap(m: KakaoMapInstance | null): void;
+  };
 }
 declare global {
-  interface Window { kakao?: { maps: KakaoMaps } }
+  interface Window {
+    kakao?: { maps: KakaoMaps };
+  }
 }
 
 let sdkPromise: Promise<KakaoMaps> | null = null;
@@ -321,7 +396,8 @@ function loadKakao(appKey: string): Promise<KakaoMaps> {
     const script = document.createElement("script");
     script.src = `https://dapi.kakao.com/v2/maps/sdk.js?appkey=${appKey}&autoload=false`;
     script.async = true;
-    script.onload = () => window.kakao!.maps.load(() => resolve(window.kakao!.maps));
+    script.onload = () =>
+      window.kakao!.maps.load(() => resolve(window.kakao!.maps));
     script.onerror = () => {
       sdkPromise = null;
       reject(new Error("카카오맵 SDK를 불러오지 못했습니다"));
@@ -333,7 +409,9 @@ function loadKakao(appKey: string): Promise<KakaoMaps> {
 
 function cssVar(value: string): string {
   const m = value.match(/^var\((--[^)]+)\)$/);
-  return m ? getComputedStyle(document.documentElement).getPropertyValue(m[1]).trim() : value;
+  return m
+    ? getComputedStyle(document.documentElement).getPropertyValue(m[1]).trim()
+    : value;
 }
 
 function KakaoMap({
@@ -349,7 +427,10 @@ function KakaoMap({
 }: MapViewProps & { appKey: string }) {
   const ref = useRef<HTMLDivElement>(null);
   const [failed, setFailed] = useState(false);
-  const [kakao, setKakao] = useState<{ maps: KakaoMaps; map: KakaoMapInstance } | null>(null);
+  const [kakao, setKakao] = useState<{
+    maps: KakaoMaps;
+    map: KakaoMapInstance;
+  } | null>(null);
   const fitRef = useRef<() => void>(() => {});
 
   useEffect(() => {
@@ -358,7 +439,10 @@ function KakaoMap({
       .then((maps) => {
         const el = ref.current;
         if (disposed || !el) return;
-        const map = new maps.Map(el, { center: new maps.LatLng(DEFAULT_CENTER.lat, DEFAULT_CENTER.lng), level: 6 });
+        const map = new maps.Map(el, {
+          center: new maps.LatLng(DEFAULT_CENTER.lat, DEFAULT_CENTER.lng),
+          level: 6,
+        });
         setKakao({ maps, map });
       })
       .catch(() => !disposed && setFailed(true));
@@ -386,27 +470,70 @@ function KakaoMap({
     const { maps, map } = kakao;
     const items: Array<{ setMap(m: KakaoMapInstance | null): void }> = [];
     const line = (p: MapPath, opts: Record<string, unknown>) =>
-      items.push(new maps.Polyline({ map, path: p.points.map((pt) => new maps.LatLng(pt.lat, pt.lng)), ...opts }));
-    const overlay = (position: LatLng, content: HTMLElement, opts: Record<string, unknown>) =>
-      items.push(new maps.CustomOverlay({ map, position: new maps.LatLng(position.lat, position.lng), content, ...opts }));
+      items.push(
+        new maps.Polyline({
+          map,
+          path: p.points.map((pt) => new maps.LatLng(pt.lat, pt.lng)),
+          ...opts,
+        }),
+      );
+    const overlay = (
+      position: LatLng,
+      content: HTMLElement,
+      opts: Record<string, unknown>,
+    ) =>
+      items.push(
+        new maps.CustomOverlay({
+          map,
+          position: new maps.LatLng(position.lat, position.lng),
+          content,
+          ...opts,
+        }),
+      );
 
     const drawn = paths.filter((p) => p.points.length > 0);
     const buses = drawn.filter((p) => p.kind === "bus");
     for (const p of drawn) {
       if (p.kind !== "walk") continue;
-      line(p, { strokeWeight: 4, strokeColor: cssVar("var(--color-walk-fg)"), strokeOpacity: 1, strokeStyle: "shortdot", zIndex: 1 });
+      line(p, {
+        strokeWeight: 4,
+        strokeColor: cssVar("var(--color-walk-fg)"),
+        strokeOpacity: 1,
+        strokeStyle: "shortdot",
+        zIndex: 1,
+      });
     }
     for (const p of buses) {
-      line(p, { strokeWeight: 10, strokeColor: cssVar("var(--color-surface)"), strokeOpacity: 1, strokeStyle: "solid", zIndex: 2 });
+      line(p, {
+        strokeWeight: 10,
+        strokeColor: cssVar("var(--color-surface)"),
+        strokeOpacity: 1,
+        strokeStyle: "solid",
+        zIndex: 2,
+      });
     }
     for (const p of buses) {
-      line(p, { strokeWeight: 7, strokeColor: cssVar(p.color), strokeOpacity: 1, strokeStyle: "solid", zIndex: 3 });
+      line(p, {
+        strokeWeight: 7,
+        strokeColor: cssVar(p.color),
+        strokeOpacity: 1,
+        strokeStyle: "solid",
+        zIndex: 3,
+      });
     }
     for (const p of buses) {
       if (!p.label) continue;
       const el = document.createElement("div");
-      el.innerHTML = bubbleHtml(p.label, cssVar(p.color), p.labelColor && cssVar(p.labelColor));
-      overlay(pathMidpoint(p.points), el, { xAnchor: 0, yAnchor: 1, zIndex: 2 });
+      el.innerHTML = bubbleHtml(
+        p.label,
+        cssVar(p.color),
+        p.labelColor && cssVar(p.labelColor),
+      );
+      overlay(pathMidpoint(p.points), el, {
+        xAnchor: 0,
+        yAnchor: 1,
+        zIndex: 2,
+      });
     }
 
     for (const m of markers) {
@@ -418,13 +545,19 @@ function KakaoMap({
         el.style.cssText = pin
           ? "position:relative;display:block;padding:0;border:0;background:none"
           : "position:relative;display:flex;align-items:center;justify-content:center;width:40px;height:40px;padding:0;border:0;border-radius:9999px;background:none";
-        el.innerHTML = markerHtml(m.tone) + (selected && m.label ? pillHtml(m.label) : "");
+        el.innerHTML =
+          markerHtml(m.tone) + (selected && m.label ? pillHtml(m.label) : "");
         el.setAttribute("type", "button");
         el.setAttribute("aria-label", placeLabel(m));
         el.setAttribute("aria-pressed", String(selected));
         el.style.cursor = "pointer";
         el.addEventListener("click", () => onMarkerClick(m.id));
-        overlay(m.position, el, { xAnchor: 0.5, yAnchor: pin ? 1 : 0.5, zIndex, clickable: true });
+        overlay(m.position, el, {
+          xAnchor: 0.5,
+          yAnchor: pin ? 1 : 0.5,
+          zIndex,
+          clickable: true,
+        });
         continue;
       }
       const el = document.createElement("div");
@@ -445,7 +578,13 @@ function KakaoMap({
         const bounds = new maps.LatLngBounds();
         pts.forEach((pt) => bounds.extend(new maps.LatLng(pt.lat, pt.lng)));
         const mobile = el.clientWidth < 1024;
-        map.setBounds(bounds, obscuredTop + 56, 56, (mobile ? el.clientHeight * obscuredBottom : 0) + 32, 40);
+        map.setBounds(
+          bounds,
+          obscuredTop + 56,
+          56,
+          (mobile ? el.clientHeight * obscuredBottom : 0) + 32,
+          40,
+        );
       } else {
         const c = pts[0] ?? center;
         if (c) map.setCenter(new maps.LatLng(c.lat, c.lng));

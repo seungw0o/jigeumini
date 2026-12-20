@@ -12,19 +12,30 @@ export async function GET(request: NextRequest) {
   const q = params.get("q")?.trim() ?? "";
   if (q.length < 1 || q.length > 50) {
     return Response.json(
-      { error: { code: "BAD_REQUEST", message: "q must be 1-50 characters" } } satisfies LiveErrorResponse,
+      {
+        error: { code: "BAD_REQUEST", message: "q must be 1-50 characters" },
+      } satisfies LiveErrorResponse,
       { status: 400, headers: NO_STORE },
     );
   }
 
-  const near = parseCoord(`${params.get("lat") ?? ""},${params.get("lng") ?? ""}`);
+  const near = parseCoord(
+    `${params.get("lat") ?? ""},${params.get("lng") ?? ""}`,
+  );
   try {
-    const result = await searchPlaces(q, near ? { near, sort: "accuracy", size: 10 } : { size: 10 });
-    return Response.json({ places: result.places } satisfies PlacesResponse, { headers: NO_STORE });
+    const result = await searchPlaces(
+      q,
+      near ? { near, sort: "accuracy", size: 10 } : { size: 10 },
+    );
+    return Response.json({ places: result.places } satisfies PlacesResponse, {
+      headers: NO_STORE,
+    });
   } catch (error) {
     if (!isApiError(error)) throw error;
     return Response.json(
-      { error: { code: error.code, message: "place search failed" } } satisfies LiveErrorResponse,
+      {
+        error: { code: error.code, message: "place search failed" },
+      } satisfies LiveErrorResponse,
       { status: 502, headers: NO_STORE },
     );
   }

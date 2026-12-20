@@ -1,4 +1,9 @@
-import type { LeadBucketMin, MarginBucket, MarginsResponse, StopMargin } from "../apis/margins/types";
+import type {
+  LeadBucketMin,
+  MarginBucket,
+  MarginsResponse,
+  StopMargin,
+} from "../apis/margins/types";
 import { MARGIN_BUCKET_MIN_N, MARGIN_MIN_GATE_N } from "./margin";
 
 const LEAD_BUCKETS: LeadBucketMin[] = [3, 5, 10, 15, 20];
@@ -20,9 +25,14 @@ function pickLeadBucket(leadMin: number): LeadBucketMin {
   return best;
 }
 
-function pickEarlyRate(stop: StopMargin, leadSec: number): number[] | undefined {
+function pickEarlyRate(
+  stop: StopMargin,
+  leadSec: number,
+): number[] | undefined {
   const lead = pickLeadBucket(leadSec / 60);
-  const bucket: MarginBucket | undefined = stop.byLead.find((b) => b.leadMin === lead);
+  const bucket: MarginBucket | undefined = stop.byLead.find(
+    (b) => b.leadMin === lead,
+  );
   if (bucket && bucket.n >= MARGIN_BUCKET_MIN_N) return bucket.earlyRate;
   if (stop.n >= MARGIN_MIN_GATE_N) return stop.earlyRate;
   return undefined;

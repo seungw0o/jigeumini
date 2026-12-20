@@ -2,24 +2,52 @@
 
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import { usePlaceSearch } from "@/apis/queries/usePlaceSearch.query";
-import { CloseIcon, HistoryIcon, LocateIcon, MoreIcon, PinIcon, SwapIcon } from "@/assets/icons";
+import {
+  CloseIcon,
+  HistoryIcon,
+  LocateIcon,
+  MoreIcon,
+  PinIcon,
+  SwapIcon,
+} from "@/assets/icons";
 import { formatDistance } from "@/utils/format";
 import type { LatLng, Place } from "@/utils/types";
 
 type Field = "origin" | "destination";
 
-type Option = { key: string; kind: "current" | "recent" | "result"; place: Place };
+type Option = {
+  key: string;
+  kind: "current" | "recent" | "result";
+  place: Place;
+};
 
 // usePlaceSearch의 디바운스와 같은 값: 그 전까지 결과는 이전 검색어의 것이다
 const SEARCH_DEBOUNCE_MS = 250;
 
 function currentPlace(position: LatLng): Place {
-  return { id: "current", name: "현재 위치", address: "", category: "현재 위치", position };
+  return {
+    id: "current",
+    name: "현재 위치",
+    address: "",
+    category: "현재 위치",
+    position,
+  };
 }
 
-const FIELD_COPY: Record<Field, { label: string; placeholder: string; clear: string }> = {
-  origin: { label: "출발지", placeholder: "출발지 검색", clear: "출발지 지우기" },
-  destination: { label: "도착지", placeholder: "도착지 검색", clear: "도착지 지우기" },
+const FIELD_COPY: Record<
+  Field,
+  { label: string; placeholder: string; clear: string }
+> = {
+  origin: {
+    label: "출발지",
+    placeholder: "출발지 검색",
+    clear: "출발지 지우기",
+  },
+  destination: {
+    label: "도착지",
+    placeholder: "도착지 검색",
+    clear: "도착지 지우기",
+  },
 };
 
 export function RouteSearchBar({
@@ -77,9 +105,19 @@ export function RouteSearchBar({
   } else if (field) {
     options = [
       ...(field === "origin" && currentPosition
-        ? [{ key: "current", kind: "current" as const, place: currentPlace(currentPosition) }]
+        ? [
+            {
+              key: "current",
+              kind: "current" as const,
+              place: currentPlace(currentPosition),
+            },
+          ]
         : []),
-      ...recent.map((place) => ({ key: `h-${place.id}`, kind: "recent" as const, place })),
+      ...recent.map((place) => ({
+        key: `h-${place.id}`,
+        kind: "recent" as const,
+        place,
+      })),
     ];
   }
   const searching =
@@ -87,7 +125,8 @@ export function RouteSearchBar({
     options.length === 0 &&
     (query !== settledQuery || live.isFetching);
   const noResults = query !== "" && options.length === 0 && !searching;
-  const expanded = open && field !== null && (options.length > 0 || noResults || searching);
+  const expanded =
+    open && field !== null && (options.length > 0 || noResults || searching);
   const currentOption = options[0]?.kind === "current" ? options[0] : null;
   const recentOptions = options.filter((o) => o.kind === "recent");
   const resultOptions = options.filter((o) => o.kind === "result");
@@ -99,7 +138,10 @@ export function RouteSearchBar({
   }
 
   function select(place: Place) {
-    const next = field === "origin" ? { origin: place, destination } : { origin, destination: place };
+    const next =
+      field === "origin"
+        ? { origin: place, destination }
+        : { origin, destination: place };
     onChange(next);
     reset();
     if (next.origin && next.destination) onSubmit?.();
@@ -107,7 +149,9 @@ export function RouteSearchBar({
 
   function moveActive(next: number) {
     setActiveIndex(next);
-    document.getElementById(optionId(next))?.scrollIntoView({ block: "nearest" });
+    document
+      .getElementById(optionId(next))
+      ?.scrollIntoView({ block: "nearest" });
   }
 
   function handleKeyDown(e: KeyboardEvent<HTMLInputElement>) {
@@ -137,7 +181,11 @@ export function RouteSearchBar({
   }
 
   function clear(f: Field) {
-    onChange(f === "origin" ? { origin: null, destination } : { origin, destination: null });
+    onChange(
+      f === "origin"
+        ? { origin: null, destination }
+        : { origin, destination: null },
+    );
     setField(f);
     setDraft("");
     setOpen(true);
@@ -151,7 +199,12 @@ export function RouteSearchBar({
   }
 
   function renderOption(o: Option, i: number) {
-    const Icon = o.kind === "current" ? LocateIcon : o.kind === "recent" ? HistoryIcon : PinIcon;
+    const Icon =
+      o.kind === "current"
+        ? LocateIcon
+        : o.kind === "recent"
+          ? HistoryIcon
+          : PinIcon;
     return (
       <div
         key={o.key}
@@ -168,9 +221,13 @@ export function RouteSearchBar({
           className={`shrink-0 ${o.kind === "current" ? "text-map-current" : "text-fg-muted"}`}
         />
         <span className="min-w-0 flex-1">
-          <span className="block truncate text-sm font-semibold text-fg">{o.place.name}</span>
+          <span className="block truncate text-sm font-semibold text-fg">
+            {o.place.name}
+          </span>
           {o.place.address && (
-            <span className="block truncate text-xs text-fg-muted">{o.place.address}</span>
+            <span className="block truncate text-xs text-fg-muted">
+              {o.place.address}
+            </span>
           )}
         </span>
         {o.kind === "result" && o.place.distanceM !== undefined && (
@@ -217,7 +274,9 @@ export function RouteSearchBar({
           aria-controls={listboxId}
           aria-autocomplete="list"
           aria-activedescendant={
-            isActiveField && activeIndex >= 0 ? optionId(activeIndex) : undefined
+            isActiveField && activeIndex >= 0
+              ? optionId(activeIndex)
+              : undefined
           }
           autoComplete="off"
           enterKeyHint="search"
@@ -357,7 +416,9 @@ export function RouteSearchBar({
             >
               최근 검색
             </div>
-            {recentOptions.map((o, i) => renderOption(o, i + (currentOption ? 1 : 0)))}
+            {recentOptions.map((o, i) =>
+              renderOption(o, i + (currentOption ? 1 : 0)),
+            )}
           </div>
         )}
       </div>

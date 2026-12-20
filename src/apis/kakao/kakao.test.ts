@@ -1,5 +1,10 @@
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
-import { fixture, restoreAll, stubFetch, useTestKeys } from "../__fixtures__/fetch-stub";
+import {
+  fixture,
+  restoreAll,
+  stubFetch,
+  useTestKeys,
+} from "../__fixtures__/fetch-stub";
 import { getTransitRoutes, getWalkRoute, searchPlaces } from "./kakao.server";
 
 beforeEach(useTestKeys);
@@ -21,7 +26,9 @@ describe("getTransitRoutes (live fixture: 대덕대학교 → 갤러리아타임
     expect(calls[0].url.pathname).toBe("/v2/routing/publictraffic");
     expect(calls[0].url.searchParams.get("start_x")).toBe("127.362274");
     expect(calls[0].url.searchParams.get("start_y")).toBe("36.39007");
-    expect(calls[0].headers.get("Authorization")).toBe("KakaoAK test-kakao-key");
+    expect(calls[0].headers.get("Authorization")).toBe(
+      "KakaoAK test-kakao-key",
+    );
 
     expect(result.status).toBe("OK");
     expect(result.counts.total).toBe(14);
@@ -69,7 +76,10 @@ describe("getWalkRoute (live fixture)", () => {
 describe("searchPlaces (live fixture: 갤러리아타임월드)", () => {
   test("maps places to the domain Place shape with position and distance", async () => {
     const calls = stubFetch(() => ({ body: fixture("kakao-keyword.json") }));
-    const result = await searchPlaces("갤러리아타임월드", { near: ORIGIN, radiusM: 20000 });
+    const result = await searchPlaces("갤러리아타임월드", {
+      near: ORIGIN,
+      radiusM: 20000,
+    });
 
     expect(calls[0].url.searchParams.get("query")).toBe("갤러리아타임월드");
     expect(calls[0].url.searchParams.get("x")).toBe("127.362274");

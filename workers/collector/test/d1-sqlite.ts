@@ -28,7 +28,12 @@ export function createTestD1(): D1Database {
     db.exec("BEGIN");
     try {
       const out: unknown[] = [];
-      for (const s of statements) out.push(/^\s*(SELECT|WITH)\b/i.test(s.sql ?? "") ? await s.all() : await s.run());
+      for (const s of statements)
+        out.push(
+          /^\s*(SELECT|WITH)\b/i.test(s.sql ?? "")
+            ? await s.all()
+            : await s.run(),
+        );
       db.exec("COMMIT");
       return out;
     } catch (error) {
@@ -37,5 +42,8 @@ export function createTestD1(): D1Database {
     }
   }
 
-  return { prepare: (sql: string) => statement(sql), batch } as unknown as D1Database;
+  return {
+    prepare: (sql: string) => statement(sql),
+    batch,
+  } as unknown as D1Database;
 }

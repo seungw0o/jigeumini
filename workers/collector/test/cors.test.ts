@@ -20,10 +20,9 @@ function req(origin?: string): Request {
 
 describe("parseAllowedOrigins", () => {
   it("splits on comma, trims, and drops empty entries", () => {
-    expect(parseAllowedOrigins("http://localhost:3000, https://a.example ,")).toEqual([
-      "http://localhost:3000",
-      "https://a.example",
-    ]);
+    expect(
+      parseAllowedOrigins("http://localhost:3000, https://a.example ,"),
+    ).toEqual(["http://localhost:3000", "https://a.example"]);
   });
 
   it("returns an empty list for undefined", () => {
@@ -33,11 +32,15 @@ describe("parseAllowedOrigins", () => {
 
 describe("allowedOrigin", () => {
   it("echoes an exact match", () => {
-    expect(allowedOrigin(req("https://a.example"), ALLOWED)).toBe("https://a.example");
+    expect(allowedOrigin(req("https://a.example"), ALLOWED)).toBe(
+      "https://a.example",
+    );
   });
 
   it("rejects a prefix trick", () => {
-    expect(allowedOrigin(req("http://localhost:3000.evil.example"), ALLOWED)).toBeNull();
+    expect(
+      allowedOrigin(req("http://localhost:3000.evil.example"), ALLOWED),
+    ).toBeNull();
   });
 
   it("rejects the null origin even if listed", () => {
@@ -54,9 +57,15 @@ describe("preflightResponse", () => {
     const res = preflightResponse(req("http://localhost:3000"), ALLOWED);
     expect(res.status).toBe(204);
     expect(res.headers.get(ACAO)).toBe("http://localhost:3000");
-    expect(res.headers.get("Access-Control-Allow-Methods")).toBe(CORS_ALLOW_METHODS);
-    expect(res.headers.get("Access-Control-Allow-Headers")).toBe(CORS_ALLOW_HEADERS);
-    expect(res.headers.get("Access-Control-Max-Age")).toBe(String(CORS_MAX_AGE_SECONDS));
+    expect(res.headers.get("Access-Control-Allow-Methods")).toBe(
+      CORS_ALLOW_METHODS,
+    );
+    expect(res.headers.get("Access-Control-Allow-Headers")).toBe(
+      CORS_ALLOW_HEADERS,
+    );
+    expect(res.headers.get("Access-Control-Max-Age")).toBe(
+      String(CORS_MAX_AGE_SECONDS),
+    );
     expect(res.headers.get("Vary")).toBe("Origin");
     expect(res.headers.get("Access-Control-Allow-Credentials")).toBeNull();
   });
@@ -95,13 +104,19 @@ describe("withCors", () => {
   });
 
   it("appends Origin to an existing Vary value instead of replacing it", () => {
-    const original = new Response(null, { headers: { Vary: "Accept-Encoding" } });
+    const original = new Response(null, {
+      headers: { Vary: "Accept-Encoding" },
+    });
     const res = withCors(original, req("https://a.example"), ALLOWED);
     expect(res.headers.get("Vary")).toBe("Accept-Encoding, Origin");
   });
 
   it("adds no Access-Control-Allow-Origin for a disallowed origin", () => {
-    const res = withCors(new Response("x"), req("https://evil.example"), ALLOWED);
+    const res = withCors(
+      new Response("x"),
+      req("https://evil.example"),
+      ALLOWED,
+    );
     expect(res.headers.get(ACAO)).toBeNull();
     expect(res.headers.get("Vary")).toBe("Origin");
   });

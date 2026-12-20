@@ -71,7 +71,8 @@ export interface RoutePlan {
   routes: PlannedRoute[];
 }
 
-export type StopArrivals = { ok: true; arrivals: DaejeonArrival[] } | { ok: false; error: LiveError };
+export type StopArrivals =
+  { ok: true; arrivals: DaejeonArrival[] } | { ok: false; error: LiveError };
 
 /** GET /api/arrivals?stops=8001318,8001319 */
 export interface ArrivalsResponse {
