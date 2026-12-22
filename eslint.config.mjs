@@ -19,6 +19,7 @@ const WORKER_SHARED_FILES = [
   "src/shared/estimate.ts",
   "src/shared/margin.ts",
   "src/shared/region.ts",
+  "src/shared/transfer.ts",
 ];
 const WORKER_SHARED_MESSAGE =
   "Shared with the Cloudflare Worker: no server-only, next/*, @/ alias or process.env here.";
