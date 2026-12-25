@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, test } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import {
   fixture,
   restoreAll,
@@ -226,4 +226,112 @@ test("stopKey ignores spaces and rounds to 4 decimals", () => {
       position: { lat: 36.390071, lng: 127.36227449 },
     }),
   ).toBe("대덕대학교@36.3901,127.3623");
+});
+
+// 정류장 매칭 메모가 테스트 간에 섞이지 않도록 테스트마다 모듈을 새로 불러온다
+describe("matchStops", () => {
+  const target = (name: string, position = ORIGIN.position) => ({
+    name,
+    position,
+    routeNos: ["318"],
+  });
+
+  async function loadPlanServer() {
+    vi.resetModules();
+    return import("./plan.server");
+  }
+
+  test("marks a failed TAGO lookup as retryable and matches it on the next call", async () => {
+    const { matchStops } = await loadPlanServer();
+    stubFetch(() => ({ body: fixture("tago-session-limit.json") }));
+    expect(await matchStops([target("대덕대학교")])).toEqual([
+      { nodeId: null, arsId: null, matchFailed: true },
+    ]);
+
+    stubFetch(() => ({ body: fixture("tago-nearby.json") }));
+    expect(await matchStops([target("대덕대학교")])).toEqual([
+      { nodeId: "8001318", arsId: "43420", matchFailed: false },
+    ]);
+  });
+
+  test("a stop that is not near is confirmed none, not retryable", async () => {
+    const { matchStops } = await loadPlanServer();
+    stubFetch(() => ({ body: fixture("tago-nearby.json") }));
+    expect(await matchStops([target("없는정류장")])).toEqual([
+      { nodeId: null, arsId: null, matchFailed: false },
+    ]);
+  });
+
+  test("a stop outside Daejeon and Seoul is confirmed none without a call", async () => {
+    const { matchStops } = await loadPlanServer();
+    const calls = stubFetch(() => ({ body: fixture("tago-nearby.json") }));
+    expect(
+      await matchStops([target("부산역", { lat: 35.115, lng: 129.041 })]),
+    ).toEqual([{ nodeId: null, arsId: null, matchFailed: false }]);
+    expect(calls).toHaveLength(0);
+  });
+
+  test("Seoul keeps the nearest platform but stays retryable when its arrivals check failed", async () => {
+    const { matchStops } = await loadPlanServer();
+    stubFetch((url) =>
+      url.pathname.endsWith("/getStationByUid")
+        ? { body: "", status: 500 }
+        : { body: fixture("seoul-stations-seoulstation.json") },
+    );
+    expect(
+      await matchStops([
+        target("서울역버스환승센터(5번승강장)", {
+          lat: 37.5554,
+          lng: 126.97259,
+        }),
+      ]),
+    ).toEqual([{ nodeId: "seoul:02004", arsId: "02004", matchFailed: true }]);
+  });
+
+  test("uses 4s TAGO timeout for getRoutePlan and 8s for matchStops", async () => {
+    const { getRoutePlan, matchStops } = await loadPlanServer();
+    const timeouts: { path: string; ms: number }[] = [];
+    let lastMs = -1;
+    const timeoutSpy = vi
+      .spyOn(AbortSignal, "timeout")
+      .mockImplementation((ms) => {
+        lastMs = ms;
+        return new AbortController().signal;
+      });
+    try {
+      stubFetch((url) => {
+        timeouts.push({ path: url.pathname, ms: lastMs });
+        if (url.hostname.includes("kakao")) {
+          return { body: fixture("kakao-transit.json") };
+        }
+        return { body: fixture("tago-nearby.json") };
+      });
+
+      await getRoutePlan(
+        {
+          name: "타임아웃검증출발",
+          position: { lat: 36.3911, lng: 127.3631 },
+        },
+        DEST,
+      );
+      const planTagoTimeouts = timeouts
+        .filter((entry) => entry.path.endsWith("/getCrdntPrxmtSttnList"))
+        .map((entry) => entry.ms);
+      expect(planTagoTimeouts.length).toBeGreaterThan(0);
+      expect(planTagoTimeouts.every((ms) => ms === 4000)).toBe(true);
+
+      timeouts.length = 0;
+      await matchStops([
+        target("타임아웃재시도정류장", { lat: 36.3922, lng: 127.3642 }),
+      ]);
+      expect(timeouts).toEqual([
+        {
+          path: "/1613000/BusSttnInfoInqireService/getCrdntPrxmtSttnList",
+          ms: 8000,
+        },
+      ]);
+    } finally {
+      timeoutSpy.mockRestore();
+    }
+  });
 });

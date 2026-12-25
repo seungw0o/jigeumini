@@ -27,6 +27,33 @@ export interface PlannedStop {
   /** TAGO 매칭으로 찾은 대전 BUS_NODE_ID. 매칭 실패면 null */
   nodeId: string | null;
   arsId: string | null;
+  /** true면 매칭을 묻다가 실패했다(호출 오류, 서울 승강장 확인 일부 실패). 다시 시도할 때 이 승차 정류장만 다시 매칭한다.
+   * 없거나 false면 매칭됐거나 주변에 같은 이름 정류장이 확실히 없어 다시 묻지 않는다 */
+  matchFailed?: boolean;
+}
+
+/** 다시 매칭할 승차 정류장 하나와 그 구간 노선들(서울은 노선으로 승강장을 가른다) */
+export interface StopMatchTarget {
+  name: string;
+  position: LatLng;
+  routeNos: string[];
+}
+
+/** POST /api/stops/match 본문 */
+export interface StopMatchRequest {
+  stops: StopMatchTarget[];
+}
+
+/** 정류장 하나의 매칭 결과. matchFailed면 또 묻다가 실패했고, nodeId가 있으면 확인을 다 못 한 가장 가까운 후보다 */
+export interface StopMatch {
+  nodeId: string | null;
+  arsId: string | null;
+  matchFailed: boolean;
+}
+
+/** POST /api/stops/match 응답. stops[i]는 요청 stops[i]의 결과 */
+export interface StopMatchResponse {
+  stops: StopMatch[];
 }
 
 export interface PlannedWalkLeg {
