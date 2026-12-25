@@ -13,10 +13,11 @@ export class LiveFetchError extends Error {
 export async function fetchJson<T>(
   url: string,
   signal?: AbortSignal,
+  init?: RequestInit,
 ): Promise<T> {
   let res: Response;
   try {
-    res = await fetch(url, { signal });
+    res = await fetch(url, { ...init, signal });
   } catch (cause) {
     if (signal?.aborted) throw cause;
     throw new LiveFetchError(
