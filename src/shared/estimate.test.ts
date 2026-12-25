@@ -236,6 +236,27 @@ describe("estimateRoute", () => {
     });
   });
 
+  test("i) fetchedAtByStop anchors each stop's ETA at its own received time", () => {
+    const transfer = plan([
+      walk(420),
+      bus(["318"], 1200, "S1"),
+      bus(["604"], 600, "S2"),
+      walk(180),
+    ]);
+    const route = estimateRoute(
+      transfer,
+      { S1: ok(eta("318", 1140)), S2: ok(eta("604", 2280)) },
+      {
+        fetchedAtMs: NOW,
+        nowMs: NOW,
+        fetchedAtByStop: { S1: NOW - 120_000, S2: NOW },
+      },
+    );
+    const [first, second] = busLegs(route);
+    expect(first.boardAt).toBe("10:05");
+    expect(second.boardAt).toBe("10:26");
+  });
+
   test("j) missing arrivals is loading", () => {
     const route = estimateRoute(direct318, undefined, CLOCK);
     expect(route.realtime).toBe("loading");

@@ -1,6 +1,7 @@
 import "server-only";
 
 import { regionOf, seoulStopId } from "@/shared/region";
+import { isApiError } from "../errors";
 import { getTransitRoutes } from "../kakao/kakao.server";
 import {
   matchStop,
@@ -11,12 +12,30 @@ import {
 import { getSeoulArrivals, getSeoulStationsNear } from "../seoul/seoul.server";
 import { findNearbyStops } from "../tago/tago.server";
 import { stopKey, toPlannedRoutes } from "./plan";
-import type { PlannedStop, RouteEnd, RoutePlan } from "./types";
+import type {
+  PlannedStop,
+  RouteEnd,
+  RoutePlan,
+  StopMatch,
+  StopMatchTarget,
+} from "./types";
 
 /** 지역이 붙은 정류장 ID(대전 BUS_NODE_ID, 서울 "seoul:<ARS>")와 ARS */
 interface ResolvedStop {
   stopId: string;
   arsId: string | null;
+}
+
+/** complete가 false면 확인을 다 못 했다(서울 도착 정보 호출 일부 실패). match는 그때까지 고른 후보 */
+interface StopResolution {
+  match: ResolvedStop | null;
+  complete: boolean;
+}
+
+/** 같은 메모 키를 쓰는 승차 정류장들. 한 번만 묻고 결과를 모두에 채운다 */
+interface BoardGroup {
+  stops: PlannedStop[];
+  routeNos: string[];
 }
 
 // 정류장은 움직이지 않으니 매칭 결과를 프로세스 메모리에 둔다. 서버가 다시 뜨면 비고, 외부 캐시는 없다.
@@ -25,6 +44,8 @@ interface ResolvedStop {
 const stopMemo = new Map<string, ResolvedStop | null>();
 const STOP_MEMO_LIMIT = 2000;
 const SEOUL_SEARCH_RADIUS_M = 200;
+const TAGO_PLAN_TIMEOUT_MS = 4000;
+const TAGO_RETRY_TIMEOUT_MS = 8000;
 
 export async function getRoutePlan(
   origin: RouteEnd,
@@ -41,32 +62,72 @@ export async function getRoutePlan(
   );
   const routes = toPlannedRoutes(result, origin, destination);
 
-  const boards = new Map<
-    string,
-    { stops: PlannedStop[]; routeNos: string[] }
-  >();
+  const boards = new Map<string, BoardGroup>();
   for (const route of routes) {
     for (const leg of route.legs) {
-      if (leg.kind !== "bus") continue;
-      const key = memoKey(leg.board, leg.routeNos);
-      const group = boards.get(key) ?? { stops: [], routeNos: leg.routeNos };
-      group.stops.push(leg.board);
-      boards.set(key, group);
+      if (leg.kind === "bus") addBoard(boards, leg.board, leg.routeNos);
     }
   }
+  await fillStops(boards, TAGO_PLAN_TIMEOUT_MS);
 
-  await Promise.allSettled(
-    [...boards.entries()].map(async ([key, { stops, routeNos }]) => {
-      const match = await resolveStop(key, stops[0], routeNos);
-      if (!match) return;
-      for (const stop of stops) {
-        stop.nodeId = match.stopId;
-        stop.arsId = match.arsId;
+  return { origin, destination, routes };
+}
+
+/** 다시 시도할 때 매칭에 실패한 승차 정류장만 다시 묻는다(카카오는 부르지 않는다). 결과는 targets와 같은 순서 */
+export async function matchStops(
+  targets: StopMatchTarget[],
+): Promise<StopMatch[]> {
+  const stops = targets.map(({ name, position }): PlannedStop => ({
+    name,
+    position,
+    nodeId: null,
+    arsId: null,
+  }));
+  const boards = new Map<string, BoardGroup>();
+  targets.forEach((target, i) => addBoard(boards, stops[i], target.routeNos));
+  // 실측에서 TAGO가 4.0~5.4초 걸려 4초로는 다시 시도해도 대부분 실패했으므로 재시도 경로만 8초로 둔다
+  await fillStops(boards, TAGO_RETRY_TIMEOUT_MS);
+  return stops.map(({ nodeId, arsId, matchFailed }) => ({
+    nodeId,
+    arsId,
+    matchFailed: matchFailed === true,
+  }));
+}
+
+function addBoard(
+  boards: Map<string, BoardGroup>,
+  stop: PlannedStop,
+  routeNos: string[],
+): void {
+  const key = memoKey(stop, routeNos);
+  const group = boards.get(key) ?? { stops: [], routeNos };
+  group.stops.push(stop);
+  boards.set(key, group);
+}
+
+// 호출이 실패하거나(ApiError) 확인을 다 못 하면 matchFailed를 붙여, 경로는 그대로 돌려주고 다시 시도할 때 이 정류장만 다시 묻게 한다.
+// ApiError가 아닌 에러는 코드 버그라 다시 물어도 나아지지 않으므로 그대로 던진다
+async function fillStops(
+  boards: Map<string, BoardGroup>,
+  tagoTimeoutMs: number,
+): Promise<void> {
+  await Promise.all(
+    [...boards.entries()].map(async ([key, group]) => {
+      const { match, complete } = await resolveStop(
+        key,
+        group,
+        tagoTimeoutMs,
+      ).catch((error: unknown): StopResolution => {
+        if (!isApiError(error)) throw error;
+        return { match: null, complete: false };
+      });
+      for (const stop of group.stops) {
+        stop.nodeId = match?.stopId ?? null;
+        stop.arsId = match?.arsId ?? null;
+        if (!complete) stop.matchFailed = true;
       }
     }),
   );
-
-  return { origin, destination, routes };
 }
 
 function memoKey(stop: PlannedStop, routeNos: string[]): string {
@@ -78,18 +139,21 @@ function memoKey(stop: PlannedStop, routeNos: string[]): string {
 
 async function resolveStop(
   key: string,
-  target: PlannedStop,
-  routeNos: string[],
-): Promise<ResolvedStop | null> {
+  group: BoardGroup,
+  tagoTimeoutMs: number,
+): Promise<StopResolution> {
+  const target = group.stops[0];
+  const { routeNos } = group;
   const cached = stopMemo.get(key);
-  if (cached !== undefined) return cached;
+  if (cached !== undefined) return { match: cached, complete: true };
+  // 대전·서울 밖은 물어볼 곳이 없어 "확실히 없음"(complete)으로 둔다. 다시 물어도 결과가 같다
   const region = regionOf(target.position);
   let match: ResolvedStop | null = null;
   let complete = true;
   if (region === "daejeon") {
     const found = matchStop(
       target,
-      await findNearbyStops(target.position, { timeoutMs: 4000 }),
+      await findNearbyStops(target.position, { timeoutMs: tagoTimeoutMs }),
     );
     match = found && { stopId: found.daejeonNodeId, arsId: found.arsId };
   } else if (region === "seoul") {
@@ -116,8 +180,8 @@ async function resolveStop(
     };
     complete = picked.complete;
   }
-  if (!complete) return match;
+  if (!complete) return { match, complete };
   if (stopMemo.size >= STOP_MEMO_LIMIT) stopMemo.clear();
   stopMemo.set(key, match);
-  return match;
+  return { match, complete };
 }

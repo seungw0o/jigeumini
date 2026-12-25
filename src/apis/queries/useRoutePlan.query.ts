@@ -4,16 +4,17 @@ import {
   type FailFlag,
   type RoutePair,
 } from "@/utils/routeQuery";
-import { useQuery } from "@tanstack/react-query";
+import { queryOptions, useQuery } from "@tanstack/react-query";
 import { fetchJson, type LiveFetchError } from "./fetchJson";
 
-export function useRoutePlan(
+// 다시 시도(useLiveRoutes)가 다시 매칭한 정류장을 같은 캐시 항목에 합칠 수 있도록 키를 여기서 만든다
+export function routePlanQueryOptions(
   pair: RoutePair | null,
   options?: { fail?: FailFlag | null; enabled?: boolean },
 ) {
   const pairQuery = pair ? routePairQuery(pair) : "";
   const forceFail = options?.fail === "routes";
-  return useQuery<RoutePlan, LiveFetchError>({
+  return queryOptions<RoutePlan, LiveFetchError>({
     queryKey: ["routePlan", pairQuery, forceFail],
     queryFn: ({ signal }) =>
       fetchJson<RoutePlan>(
@@ -25,4 +26,11 @@ export function useRoutePlan(
     staleTime: Infinity,
     gcTime: 30 * 60_000,
   });
+}
+
+export function useRoutePlan(
+  pair: RoutePair | null,
+  options?: { fail?: FailFlag | null; enabled?: boolean },
+) {
+  return useQuery(routePlanQueryOptions(pair, options));
 }

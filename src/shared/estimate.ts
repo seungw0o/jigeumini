@@ -36,6 +36,8 @@ interface LiveClock {
   /** 도착 정보를 받은 시각(epoch ms). ETA는 이 시각부터 센다 */
   fetchedAtMs: number;
   nowMs: number;
+  /** 정류장별로 수신 시각이 다를 때(일부 실패로 이전 값을 유지한 경우) 정류장 ID별 시각 */
+  fetchedAtByStop?: Record<string, number>;
 }
 
 const MIN_MS = 60_000;
@@ -203,7 +205,9 @@ export function estimateRoute(
   clock: LiveClock,
   margins?: MarginsResponse,
 ): TransitRoute {
-  const { fetchedAtMs, nowMs } = clock;
+  const { fetchedAtMs, nowMs, fetchedAtByStop } = clock;
+  const stopFetchedAtMs = (nodeId: string | null) =>
+    (nodeId !== null ? fetchedAtByStop?.[nodeId] : undefined) ?? fetchedAtMs;
   const firstBus = plan.legs.findIndex((l) => l.kind === "bus");
   const walkBeforeS = plan.legs
     .slice(0, firstBus < 0 ? plan.legs.length : firstBus)
@@ -215,7 +219,7 @@ export function estimateRoute(
       : DEPARTURE_MARGIN_MIN;
   const candidates = plan.legs.map((l) =>
     l.kind === "bus" && arrivals
-      ? candidatesOf(l, arrivals, fetchedAtMs)
+      ? candidatesOf(l, arrivals, stopFetchedAtMs(l.board.nodeId))
       : null,
   );
 
@@ -265,7 +269,7 @@ export function estimateRoute(
         list,
         leg.board.nodeId,
         atStopMs,
-        fetchedAtMs,
+        stopFetchedAtMs(leg.board.nodeId),
         margins,
       ));
       if (chance !== undefined) chances.push(chance);

@@ -80,6 +80,8 @@ const LIVE_COMPARE: Record<
 
 const STATE_CARD = "mx-4 overflow-hidden rounded-lg bg-surface shadow-card";
 const NOTICE = "mx-4 mb-3 rounded-lg bg-surface px-4 py-3 shadow-card";
+const RETRY_FAIL_MESSAGE = "아직 실시간 정보를 받지 못했어요";
+const RETRY_PARTIAL_MESSAGE = "일부만 받았어요. 아직 못 받은 정보가 있어요";
 /** 목록 맨 위: 예상 안내 + 정보 시각·새로고침 (툴바가 붐벼서 여기로 내림). 한 줄에 들어가도록 짧은 안내를 쓴다 */
 const LIST_NOTE = "교통 상황에 따라 달라질 수 있어요";
 function ListHeader({
@@ -193,6 +195,7 @@ function LiveRoutesScreen({
   const latest = useRef(places);
   const [sort, setSort] = useState<RouteSortKey>("arrival");
   const [mapData, setMapData] = useState<MapData>(() => baseMapData(ends));
+  const [retryFailMessage, setRetryFailMessage] = useState(RETRY_FAIL_MESSAGE);
 
   const visible =
     live.status === "ready" ? [...live.routes].sort(LIVE_COMPARE[sort]) : [];
@@ -210,9 +213,17 @@ function LiveRoutesScreen({
     setMapData(map);
   }
 
-  const realtimeFailed =
-    visible.length > 0 &&
-    visible.every((r) => !isLiveTimed(r) && r.realtime !== "loading");
+  const allLoaded =
+    visible.length > 0 && visible.every((r) => r.realtime !== "loading");
+  const allRealtimeFailed = allLoaded && visible.every((r) => !isLiveTimed(r));
+  const showRetryNotice = allLoaded && live.canRetry;
+
+  async function handleRetry() {
+    const outcome = await live.retry();
+    setRetryFailMessage(
+      outcome === "partial" ? RETRY_PARTIAL_MESSAGE : RETRY_FAIL_MESSAGE,
+    );
+  }
 
   function changePlaces(next: {
     origin: Place | null;
@@ -299,17 +310,19 @@ function LiveRoutesScreen({
           )}
           {visible.length > 0 && (
             <>
-              {realtimeFailed && (
+              {showRetryNotice && (
                 <div
                   role="status"
                   className={`${NOTICE} flex items-center gap-3`}
                 >
                   <p className="min-w-0 flex-1 text-sm text-fg-secondary">
-                    실시간 정보를 못 받았어요. 이동 시간만 보여 드려요
+                    {allRealtimeFailed
+                      ? "실시간 정보를 못 받았어요. 이동 시간만 보여 드려요"
+                      : "일부 실시간 정보를 못 받았어요"}
                   </p>
                   <RetryButton
-                    onRetry={live.refresh}
-                    failMessage="아직 실시간 정보를 받지 못했어요"
+                    onRetry={handleRetry}
+                    failMessage={retryFailMessage}
                   />
                 </div>
               )}
@@ -326,7 +339,7 @@ function LiveRoutesScreen({
               <ListHeader
                 fetchedAtMs={live.fetchedAtMs}
                 onRefresh={live.refresh}
-                note={realtimeFailed ? null : LIST_NOTE}
+                note={showRetryNotice && allRealtimeFailed ? null : LIST_NOTE}
               />
               <ul className={LIST}>
                 {visible.map((route, i) => (
